@@ -28,12 +28,7 @@
   }
 
   function durationText(value) {
-    const d = Math.round(Number(value) || 0);
-    if (d <= 0) return '';
-    const h = Math.floor(d / 60);
-    const m = d % 60;
-    if (!h) return `${m} min`;
-    return m ? `${h}h ${m}min` : `${h}h`;
+    return formatDuracao(value);
   }
 
   function priceText(value) {
@@ -478,7 +473,7 @@
 
   function bulkRowHtml(date) {
     const options = services
-      .map((s, i) => `<option value="${i}">${esc(s.name)} · ${durationText(s.duration) || '60 min'} · ${priceText(s.price)}</option>`)
+      .map((s, i) => `<option value="${i}">${esc(s.name)} · ${durationText(s.duration) || formatDuracao(60)} · ${priceText(s.price)}</option>`)
       .join('');
     return `<tr>
       <td data-label="Nome"><input name="name" type="text" maxlength="80" autocomplete="off" aria-label="Nome"></td>

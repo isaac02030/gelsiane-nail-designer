@@ -20,10 +20,13 @@
   function startApp() {
     if (started) return;
     started = true;
-    var el = document.createElement('script');
-    el.src = appUrl;
-    el.async = false;
-    document.body.appendChild(el);
+    var base = new URL('.', appUrl);
+    ['duracao.js?v=20261210-5', 'app.js?v=20261210-5'].forEach(function (name) {
+      var el = document.createElement('script');
+      el.src = new URL(name, base).href;
+      el.async = false;
+      document.body.appendChild(el);
+    });
   }
 
   function getJson(url) {
