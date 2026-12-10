@@ -1,0 +1,164 @@
+/* Ficha da cliente e tabela para adicionar várias clientes (admin-clientes.js). */
+
+.booking-row[data-booking]:not([data-booking=""]),
+.day-event[data-booking]:not([data-booking=""]) { cursor: pointer; }
+.booking-row[data-booking]:not([data-booking=""]):hover { background: rgba(184, 144, 104, 0.06); }
+
+.heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* Ficha */
+.client-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+.client-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+  margin: 6px 0 16px;
+}
+.client-facts dt {
+  color: var(--muted, #a89c91);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.client-facts dd { margin: 3px 0 0; color: var(--gn-text, #f4ece4); overflow-wrap: anywhere; }
+.client-facts a { color: var(--gn-gold-2, #d8b48c); }
+.client-warning {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-left: 2px solid #d9736b;
+  background: rgba(217, 115, 107, 0.1);
+  color: var(--gn-text, #f4ece4);
+  font-size: 13px;
+}
+.client-contact,
+.client-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.client-contact .button { flex: 1 1 140px; text-align: center; }
+.client-block {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line, rgba(184, 144, 104, 0.2));
+}
+.client-block h3 {
+  margin: 0 0 10px;
+  color: var(--gn-text, #f4ece4);
+  font-size: 15px;
+  font-weight: 600;
+}
+.client-done {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  align-items: end;
+  margin-top: 14px;
+}
+.client-done[hidden] { display: none; }
+.client-done .button { grid-column: 1 / -1; }
+
+.client-dialog .field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  background: var(--gn-bg, #0c0909);
+  border: 1px solid var(--gn-field-line, rgba(184, 144, 104, 0.3));
+  color: var(--gn-text, #f4ece4);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.client-dialog .field textarea:focus {
+  outline: none;
+  border-color: var(--gold, #b89068);
+  box-shadow: 0 0 0 2px rgba(184, 144, 104, 0.2);
+}
+
+/* Tabela de várias clientes */
+.bulk-dialog {
+  width: min(1080px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+.bulk-table-wrap { overflow-x: auto; margin: 10px 0; }
+.bulk-table { width: 100%; border-collapse: collapse; min-width: 820px; }
+.bulk-table th {
+  padding: 6px 4px;
+  color: var(--muted, #a89c91);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+.bulk-table td { padding: 4px; vertical-align: middle; }
+.bulk-table input,
+.bulk-table select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 8px 10px;
+  background: var(--gn-bg, #0c0909);
+  border: 1px solid var(--gn-field-line, rgba(184, 144, 104, 0.3));
+  color: var(--gn-text, #f4ece4);
+  font: inherit;
+  font-size: 14px;
+}
+.bulk-table input:focus,
+.bulk-table select:focus {
+  outline: none;
+  border-color: var(--gold, #b89068);
+  box-shadow: 0 0 0 2px rgba(184, 144, 104, 0.2);
+}
+.bulk-table select option { background: var(--gn-panel, #171111); color: var(--gn-text, #f4ece4); }
+.bulk-table tr.bulk-invalid input,
+.bulk-table tr.bulk-invalid select { border-color: #d9736b; }
+.bulk-remove-cell { width: 36px; text-align: center; }
+.bulk-add-row { margin-bottom: 8px; }
+.bulk-error { white-space: pre-line; }
+.bulk-dialog .dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .client-facts,
+  .client-done { grid-template-columns: 1fr; }
+  .bulk-table { min-width: 0; }
+  .bulk-table thead { display: none; }
+  .bulk-table,
+  .bulk-table tbody,
+  .bulk-table tr,
+  .bulk-table td { display: block; width: 100%; box-sizing: border-box; }
+  .bulk-table tr {
+    position: relative;
+    margin-bottom: 12px;
+    padding: 10px 10px 4px;
+    border: 1px solid var(--line, rgba(184, 144, 104, 0.2));
+  }
+  .bulk-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    color: var(--muted, #a89c91);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .bulk-remove-cell { position: absolute; top: 4px; right: 4px; width: auto; padding: 0; }
+  .bulk-dialog .dialog-actions .button { flex: 1 1 100%; }
+}

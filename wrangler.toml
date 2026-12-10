@@ -1,0 +1,10 @@
+# Configuração do projeto Gelsiane no Cloudflare Pages.
+# Fica fora da pasta publicar, por isso não é enviado para o site.
+name = "gelsiane"
+pages_build_output_dir = "./publicar"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gelsiane-db"
+database_id = "6b8fdfb7-e13b-4309-92d0-2f6391230816"
