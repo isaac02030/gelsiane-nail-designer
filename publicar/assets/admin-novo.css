@@ -257,7 +257,197 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 .editor-table .duration-pair span { color: var(--muted); font-size: 13px; }
 
 /* No telemóvel cada serviço é um cartão, para o nome e a nota não ficarem cortados. */
+
+/* Telemóvel: a área usa a largura toda, ao lado do menu estreito. */
 @media (max-width: 640px) {
+  .admin-page { overflow-x: hidden; }
+  .admin-shell {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .admin-sidebar {
+    width: 56px;
+    min-width: 0;
+    padding: 16px 4px;
+    overflow: hidden;
+  }
+  .admin-main {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .admin-top {
+    height: auto;
+    min-height: 56px;
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .admin-top-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .admin-top-actions a,
+  .admin-top-actions button {
+    min-height: 44px;
+    padding: 8px 4px;
+    font-size: 13px;
+  }
+  .admin-content {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    box-sizing: border-box;
+    padding: 16px 14px 48px;
+  }
+  .admin-page-heading {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .admin-page-heading h1 { font-size: 34px; line-height: 1.05; }
+  .admin-page-heading p { font-size: 14px; line-height: 1.45; }
+  .admin-stats {
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .admin-stat {
+    min-width: 0;
+    padding: 14px 12px;
+    box-sizing: border-box;
+  }
+  .admin-stat span { font-size: 12px; line-height: 1.3; }
+  .admin-stat b { font-size: 26px !important; line-height: 1.15; }
+  .admin-stat small { font-size: 12px; line-height: 1.35; }
+  .admin-note { font-size: 13px; line-height: 1.45; }
+  .admin-panel-card {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    padding: 14px 12px;
+  }
+  .admin-panel-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .admin-panel-head h2 { font-size: 24px; }
+  .calendar-toolbar,
+  .calendar-date-control {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .calendar-date-control button,
+  .calendar-switch button,
+  .small-action {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+  .calendar-switch { display: none; }
+  #calendar {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .calendar-week { display: none; }
+  .day-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    width: 100%;
+    margin: 2px 0 12px;
+  }
+  .day-strip-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 12px;
+    min-height: 58px;
+    padding: 6px 0 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    font: 600 10px/1 var(--sans);
+    letter-spacing: 0.02em;
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+  .day-strip-num {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--gn-text);
+  }
+  .day-strip-dot {
+    width: 5px;
+    height: 5px;
+    margin-top: 3px;
+    border-radius: 50%;
+    background: transparent;
+  }
+  .day-strip-btn.has-booking .day-strip-dot { background: var(--gold); }
+  .day-strip-btn.is-today { box-shadow: inset 0 0 0 1px var(--gold); }
+  .day-strip-btn.is-selected:not(.is-today) {
+    background: #5a1c25;
+    box-shadow: inset 0 0 0 1px #8d4450;
+  }
+  .day-strip-btn.is-selected:not(.is-today) .day-strip-name,
+  .day-strip-btn.is-selected:not(.is-today) .day-strip-num { color: #f4ebe3; }
+  .day-strip-btn.is-selected:not(.is-today).has-booking .day-strip-dot { background: #f4ebe3; }
+  .day-strip-btn.is-today.is-selected {
+    background: var(--gold);
+    box-shadow: none;
+  }
+  .day-strip-btn.is-today.is-selected .day-strip-name,
+  .day-strip-btn.is-today.is-selected .day-strip-num { color: #1a120e; }
+  .day-strip-btn.is-today.is-selected.has-booking .day-strip-dot { background: #1a120e; }
+  .calendar-head-cell,
+  .calendar-hour { font-size: 12px; }
+  .calendar-event,
+  .day-event { font-size: 13px; line-height: 1.3; }
+  .day-agenda { width: 100%; }
+  .day-row { min-height: 72px; font-size: 13px; }
+  .booking-list { width: 100%; }
+  .booking-row {
+    width: 100%;
+    box-sizing: border-box;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 8px 10px;
+    padding: 14px 0;
+    font-size: 14px;
+  }
+  .booking-row .time { font-size: 18px; }
+  .booking-row b { font-size: 16px; }
+  .booking-row small { font-size: 12px; }
+  .booking-row .row-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .booking-row .row-actions .small-action,
+  .booking-row .row-actions a,
+  .booking-row .row-actions button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+
   #view-servicos .editor-scroll { overflow: visible; }
   #view-servicos .editor-table { display: block; font-size: 14px; }
   #view-servicos .editor-table thead { display: none; }
