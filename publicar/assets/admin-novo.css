@@ -330,15 +330,67 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
     font-size: 14px;
     box-sizing: border-box;
   }
-  .calendar-switch button { min-width: 72px; }
+  .calendar-switch { display: none; }
   #calendar {
     width: 100%;
     max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;
+    overflow: hidden;
   }
-  .calendar-week { min-width: 720px; }
+  .calendar-week { display: none; }
+  .day-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    width: 100%;
+    margin: 2px 0 12px;
+  }
+  .day-strip-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 12px;
+    min-height: 58px;
+    padding: 6px 0 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    font: 600 10px/1 var(--sans);
+    letter-spacing: 0.02em;
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+  .day-strip-num {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--gn-text);
+  }
+  .day-strip-dot {
+    width: 5px;
+    height: 5px;
+    margin-top: 3px;
+    border-radius: 50%;
+    background: transparent;
+  }
+  .day-strip-btn.has-booking .day-strip-dot { background: var(--gold); }
+  .day-strip-btn.is-today { box-shadow: inset 0 0 0 1px var(--gold); }
+  .day-strip-btn.is-selected:not(.is-today) {
+    background: #5a1c25;
+    box-shadow: inset 0 0 0 1px #8d4450;
+  }
+  .day-strip-btn.is-selected:not(.is-today) .day-strip-name,
+  .day-strip-btn.is-selected:not(.is-today) .day-strip-num { color: #f4ebe3; }
+  .day-strip-btn.is-selected:not(.is-today).has-booking .day-strip-dot { background: #f4ebe3; }
+  .day-strip-btn.is-today.is-selected {
+    background: var(--gold);
+    box-shadow: none;
+  }
+  .day-strip-btn.is-today.is-selected .day-strip-name,
+  .day-strip-btn.is-today.is-selected .day-strip-num { color: #1a120e; }
+  .day-strip-btn.is-today.is-selected.has-booking .day-strip-dot { background: #1a120e; }
   .calendar-head-cell,
   .calendar-hour { font-size: 12px; }
   .calendar-event,
