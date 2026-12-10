@@ -234,3 +234,81 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 /* Botão e ajuda de instalação: o display de .button não pode vencer o atributo hidden */
 #installApp[hidden],
 #installHelp[hidden] { display: none; }
+
+/* Duração em horas e minutos, na lista de serviços. */
+.svc-label { display: none; }
+.editor-table .duration-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.editor-table .duration-pair input[type="number"],
+.editor-table .duration-pair select {
+  width: 64px;
+  min-width: 56px;
+  max-width: 72px;
+  padding: 8px 6px;
+  font-size: 14px;
+  background: var(--gn-bg);
+  border: 1px solid var(--gn-field-line);
+  color: var(--gn-text);
+  box-sizing: border-box;
+}
+.editor-table .duration-pair span { color: var(--muted); font-size: 13px; }
+
+/* No telemóvel cada serviço é um cartão, para o nome e a nota não ficarem cortados. */
+@media (max-width: 640px) {
+  #view-servicos .editor-scroll { overflow: visible; }
+  #view-servicos .editor-table { display: block; font-size: 14px; }
+  #view-servicos .editor-table thead { display: none; }
+  #view-servicos .editor-table tbody { display: block; }
+  #view-servicos .editor-table tr {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 10px 12px;
+    margin: 0 0 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  #view-servicos .editor-table td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  #view-servicos .editor-table td:nth-child(1),
+  #view-servicos .editor-table td:nth-child(4),
+  #view-servicos .editor-table td:nth-child(5) { grid-column: 1 / -1; }
+  #view-servicos .svc-label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  #view-servicos .editor-table input,
+  #view-servicos .editor-table select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+  #view-servicos .duration-pair { display: flex; flex-wrap: nowrap; gap: 4px; }
+  #view-servicos .duration-pair input {
+    width: 52px;
+    max-width: 52px;
+    flex: 0 0 52px;
+    padding-left: 6px;
+    padding-right: 4px;
+  }
+  #view-servicos .duration-pair select {
+    width: 64px;
+    max-width: 64px;
+    flex: 0 0 64px;
+    padding-left: 6px;
+    padding-right: 2px;
+  }
+}
