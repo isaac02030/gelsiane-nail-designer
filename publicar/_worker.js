@@ -15,8 +15,10 @@ const TOKEN_RE = /^[a-f0-9]{16,64}$/;
 // com SHA-256 do cabeçalho "Bearer admingel:palavra-passe".
 const ADMIN_USER = 'admingel';
 const SESSION_COOKIE = '__Host-gelsiane_session';
-const SESSION_SECONDS = 30 * 24 * 60 * 60;
+// Sessão da área: 2 meses. Max-Age do cookie e expires_at na D1 usam este prazo.
+const SESSION_SECONDS = 60 * 24 * 60 * 60;
 const SESSION_MS = SESSION_SECONDS * 1000;
+// Depois de um dia de uso, o prazo volta a contar 60 dias a partir dessa visita.
 const SESSION_REFRESH_MS = 24 * 60 * 60 * 1000;
 const ADMIN_MARK = 'X-Gelsiane-Admin';
 // Igual ao horário padrão do site (WEEK no app.js), usado enquanto a Gelsiane não gravar outro.
@@ -513,7 +515,11 @@ function readCookie(header, name) {
 
 function sessionSetCookie(token, maxAge) {
   const value = token ? `${SESSION_COOKIE}=${token}` : `${SESSION_COOKIE}=`;
-  return `${value}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
+  const expires =
+    maxAge > 0
+      ? new Date(Date.now() + maxAge * 1000).toUTCString()
+      : 'Thu, 01 Jan 1970 00:00:00 GMT';
+  return `${value}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}; Expires=${expires}`;
 }
 
 function withCookie(response, cookie) {

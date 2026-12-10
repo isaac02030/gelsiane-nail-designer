@@ -150,7 +150,10 @@ test('o site público não recebe nome, telemóvel nem token, mesmo com o cookie
   assert.match(session.header, /Secure/);
   assert.match(session.header, /SameSite=Lax/);
   assert.match(session.header, /Path=\//);
-  assert.match(session.header, /Max-Age=2592000/);
+  assert.match(session.header, /Max-Age=5184000/);
+  assert.ok(Math.abs(db.sessions[0].expires_at - (Date.now() + 60 * 24 * 60 * 60 * 1000)) < 5000);
+  const expiresAt = Date.parse((session.header.match(/Expires=([^;]+)/) || [])[1] || '');
+  assert.ok(Math.abs(expiresAt - (Date.now() + 60 * 24 * 60 * 60 * 1000)) < 5000);
   assert.equal(session.header.includes('Domain='), false);
   assert.match(session.token, /^[a-f0-9]{64}$/);
   assert.equal(session.header.includes(PASSWORD), false);
@@ -192,7 +195,7 @@ test('o site público não recebe nome, telemóvel nem token, mesmo com o cookie
   assert.equal(wrong.status, 401);
   assert.equal(db.sessions.length, before);
 
-  db.sessions[0].expires_at = Date.now() + 30 * 24 * 60 * 60 * 1000 - 25 * 60 * 60 * 1000;
+  db.sessions[0].expires_at = Date.now() + 60 * 24 * 60 * 60 * 1000 - 25 * 60 * 60 * 1000;
   const renewed = await worker.fetch(
     new Request('https://gelsiane.pages.dev/api/state', {
       headers: {
@@ -204,7 +207,8 @@ test('o site público não recebe nome, telemóvel nem token, mesmo com o cookie
   );
   const next = cookieToken(renewed);
   assert.equal(next.token, session.token);
-  assert.match(next.header, /Max-Age=2592000/);
+  assert.match(next.header, /Max-Age=5184000/);
+  assert.ok(Math.abs(db.sessions[0].expires_at - (Date.now() + 60 * 24 * 60 * 60 * 1000)) < 5000);
 
   const goodbye = await worker.fetch(
     new Request('https://gelsiane.pages.dev/api/session', {
