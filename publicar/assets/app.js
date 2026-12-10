@@ -16,7 +16,7 @@ const WEEK={0:null,1:['10:00','19:00'],2:['10:00','19:00'],3:['10:00','19:00'],4
 const svcKey='gelsiane_v2_services', bookKey='gelsiane_v2_bookings',hoursKey='gelsiane_v2_hours';
 const getServices=()=>JSON.parse(localStorage.getItem(svcKey)||'null')||DEFAULT_SERVICES;
 const priceFmt=n=>new Intl.NumberFormat('pt-PT',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
-const durationFmt=n=>n>=60?`${Math.floor(n/60)}h${n%60?` ${n%60} min`:''}`:`${n} min`;
+const durationFmt=formatDuracao;
 const todayISO=()=>{let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const weekdayDate=d=>new Intl.DateTimeFormat('pt-PT',{weekday:'long',day:'numeric',month:'long'}).format(d);
 const menus=[['Início','index.html','inicio'],['Serviços','servicos.html','servicos'],['Galeria','galeria.html','galeria'],['Marcar','marcar.html','marcar'],['Contacto','contacto.html','contacto']];
