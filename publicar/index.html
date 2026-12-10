@@ -777,6 +777,7 @@
     </div>
   </dialog>
 
+  <script src="assets/duracao.js?v=20261210-5"></script>
   <script>
     (function () {
       'use strict';
@@ -816,10 +817,7 @@
 
       function formatPrice(value) { return priceFormatter.format(value); }
       function formatDuration(minutes) {
-        if (minutes < 60) return minutes + ' min';
-        var h = Math.floor(minutes / 60);
-        var m = minutes % 60;
-        return h + 'h' + (m ? ' ' + m + ' min' : '');
+        return formatDuracao(minutes);
       }
       function toISODate(d) {
         return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
