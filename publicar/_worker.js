@@ -10,8 +10,15 @@ const MAX_BOOKINGS_PER_SAVE = 5000;
 const CANCEL_LIMIT_MINUTES = 240;
 const SAME_DAY_NOTICE_MINUTES = 120;
 const TOKEN_RE = /^[a-f0-9]{16,64}$/;
-// Nome de utilizador da área. A senha fica na variável secreta ADMIN_PASSWORD.
+// Nome de utilizador da área. A senha fica na variável secreta ADMIN_PASSWORD,
+// em texto simples: o servidor compara SHA-256("admingel:" + ADMIN_PASSWORD)
+// com SHA-256 do cabeçalho "Bearer admingel:palavra-passe".
 const ADMIN_USER = 'admingel';
+const SESSION_COOKIE = '__Host-gelsiane_session';
+const SESSION_SECONDS = 30 * 24 * 60 * 60;
+const SESSION_MS = SESSION_SECONDS * 1000;
+const SESSION_REFRESH_MS = 24 * 60 * 60 * 1000;
+const ADMIN_MARK = 'X-Gelsiane-Admin';
 // Igual ao horário padrão do site (WEEK no app.js), usado enquanto a Gelsiane não gravar outro.
 const DEFAULT_HOURS = {
   0: null,
@@ -74,7 +81,9 @@ async function handleApi(request, env, url) {
       if (!env.ADMIN_PASSWORD) {
         return json({ error: 'A senha da área ainda não foi configurada no servidor (ADMIN_PASSWORD).' }, 500);
       }
-      return (await isAdmin(request, env)) ? json({ ok: true }) : json({ error: 'Senha incorreta.' }, 401);
+      return finishAdmin(request, env, await adminAuth(request, env), json({ ok: true }), 'Senha incorreta.');
+    case 'DELETE /api/session':
+      return deleteSession(request, env);
     case 'POST /api/bookings':
       return createBooking(request, env);
     case 'GET /api/booking':
@@ -112,6 +121,13 @@ function ensureSchema(db) {
           )`
         ),
         db.prepare('CREATE INDEX IF NOT EXISTS bookings_date ON bookings(date)'),
+        db.prepare(
+          `CREATE TABLE IF NOT EXISTS admin_sessions (
+            token_hash TEXT PRIMARY KEY,
+            expires_at INTEGER NOT NULL,
+            created_at INTEGER NOT NULL
+          )`
+        ),
       ])
       .catch((error) => {
         schemaReady = null;
@@ -124,7 +140,8 @@ function ensureSchema(db) {
 // ---------- Estado geral (site e área) ----------
 
 async function getState(request, env) {
-  const admin = await isAdmin(request, env);
+  const auth = await adminAuth(request, env);
+  const admin = auth.ok;
   const settings = await loadSettings(env.DB, admin ? SETTINGS_KEYS : PUBLIC_SETTINGS);
   let bookings;
   if (admin) {
@@ -138,11 +155,17 @@ async function getState(request, env) {
       .all();
     bookings = (results || []).map(publicBooking);
   }
-  return json({ admin, settings, bookings, version: await getVersion(env.DB), serverTime: Date.now() });
+  return finishAdmin(
+    request,
+    env,
+    auth,
+    json({ admin, settings, bookings, version: await getVersion(env.DB), serverTime: Date.now() })
+  );
 }
 
 async function putState(request, env) {
-  if (!(await isAdmin(request, env))) {
+  const auth = await adminAuth(request, env);
+  if (!auth.ok) {
     return json({ error: 'Sessão inválida. Entra outra vez na área.' }, 401);
   }
   const body = await readJson(request, MAX_BODY_CHARS);
@@ -244,7 +267,12 @@ async function putState(request, env) {
     if (changes === 0) conflicts.push(id);
     else saved[id] = now;
   }
-  return json({ ok: true, version: await getVersion(db), saved, conflicts, reload: notesMerged });
+  return finishAdmin(
+    request,
+    env,
+    auth,
+    json({ ok: true, version: await getVersion(db), saved, conflicts, reload: notesMerged })
+  );
 }
 
 // Avisos criados no servidor (por exemplo, "A cliente cancelou") depois de a área
@@ -425,7 +453,7 @@ function findService(services, wanted) {
 
 // ---------- Utilitários ----------
 
-async function isAdmin(request, env) {
+async function bearerIsAdmin(request, env) {
   const expected = env.ADMIN_PASSWORD;
   if (!expected) return false;
   const header = request.headers.get('Authorization') || '';
@@ -436,6 +464,117 @@ async function isAdmin(request, env) {
     crypto.subtle.digest('SHA-256', encoder.encode(`${ADMIN_USER}:${expected}`)),
   ]);
   return crypto.subtle.timingSafeEqual(given, wanted);
+}
+
+// O cookie só conta na área (cabeçalho X-Gelsiane-Admin). O site público
+// também chama /api/state e não deve receber nomes nem telemóveis.
+async function adminAuth(request, env) {
+  const bearer = await bearerIsAdmin(request, env);
+  let session = null;
+  if (request.headers.get(ADMIN_MARK) === '1') {
+    session = await loadSession(env.DB, request);
+  }
+  return { ok: bearer || Boolean(session), bearer, session };
+}
+
+async function finishAdmin(request, env, auth, response, denyMessage) {
+  if (!auth.ok) {
+    return denyMessage ? json({ error: denyMessage }, 401) : response;
+  }
+  try {
+    const now = Date.now();
+    if (auth.bearer && !auth.session) {
+      return withCookie(response, await issueSession(env.DB, now));
+    }
+    if (auth.session && now - (auth.session.expiresAt - SESSION_MS) >= SESSION_REFRESH_MS) {
+      return withCookie(response, await touchSession(env.DB, auth.session, now));
+    }
+  } catch (error) {
+    console.error(error);
+  }
+  return response;
+}
+
+function readCookie(header, name) {
+  if (!header) return '';
+  for (const part of String(header).split(';')) {
+    const i = part.indexOf('=');
+    if (i === -1) continue;
+    if (part.slice(0, i).trim() === name) {
+      try {
+        return decodeURIComponent(part.slice(i + 1).trim());
+      } catch {
+        return '';
+      }
+    }
+  }
+  return '';
+}
+
+function sessionSetCookie(token, maxAge) {
+  const value = token ? `${SESSION_COOKIE}=${token}` : `${SESSION_COOKIE}=`;
+  return `${value}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
+}
+
+function withCookie(response, cookie) {
+  const headers = new Headers(response.headers);
+  headers.append('Set-Cookie', cookie);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function loadSession(db, request, now = Date.now()) {
+  const raw = readCookie(request.headers.get('Cookie'), SESSION_COOKIE);
+  if (!/^[a-f0-9]{64}$/.test(raw)) return null;
+  const hash = await sha256Hex(raw);
+  const row = await db.prepare('SELECT expires_at FROM admin_sessions WHERE token_hash = ?1').bind(hash).first();
+  if (!row) return null;
+  const expiresAt = Number(row.expires_at);
+  if (!Number.isFinite(expiresAt) || expiresAt <= now) {
+    await db.prepare('DELETE FROM admin_sessions WHERE token_hash = ?1').bind(hash).run();
+    return null;
+  }
+  return { hash, raw, expiresAt };
+}
+
+async function issueSession(db, now = Date.now()) {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const raw = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const hash = await sha256Hex(raw);
+  await db
+    .prepare('INSERT INTO admin_sessions (token_hash, expires_at, created_at) VALUES (?1, ?2, ?3)')
+    .bind(hash, now + SESSION_MS, now)
+    .run();
+  await db.prepare('DELETE FROM admin_sessions WHERE expires_at <= ?1').bind(now).run();
+  return sessionSetCookie(raw, SESSION_SECONDS);
+}
+
+async function touchSession(db, session, now = Date.now()) {
+  await db
+    .prepare('UPDATE admin_sessions SET expires_at = ?1 WHERE token_hash = ?2')
+    .bind(now + SESSION_MS, session.hash)
+    .run();
+  return sessionSetCookie(session.raw, SESSION_SECONDS);
+}
+
+async function deleteSession(request, env) {
+  const raw = readCookie(request.headers.get('Cookie'), SESSION_COOKIE);
+  if (/^[a-f0-9]{64}$/.test(raw)) {
+    try {
+      await env.DB.prepare('DELETE FROM admin_sessions WHERE token_hash = ?1').bind(await sha256Hex(raw)).run();
+    } catch (error) {
+      console.error(error);
+    }
+  }
+  return withCookie(json({ ok: true }), sessionSetCookie('', 0));
 }
 
 async function loadSettings(db, keys) {

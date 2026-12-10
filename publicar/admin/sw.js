@@ -2,7 +2,7 @@
    Busca sempre a versão mais recente na internet e usa a cópia guardada só quando não há ligação.
    Os pedidos para /api/ (agenda no servidor, quando existir) nunca são guardados. */
 
-const CACHE = 'gelsiane-admin-v3';
+const CACHE = 'gelsiane-admin-v4';
 const SHELL = [
   './',
   './index.html',
@@ -12,7 +12,7 @@ const SHELL = [
   '../assets/style.css',
   '../assets/admin-novo.css?v=20261206',
   '../assets/admin-clientes.css?v=20261206',
-  '../assets/admin.js?v=20261206-3',
+  '../assets/admin.js?v=20261210-1',
   '../assets/admin-clientes.js?v=20261206'
 ];
 
