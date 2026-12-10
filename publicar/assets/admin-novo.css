@@ -234,3 +234,142 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 /* Botão e ajuda de instalação: o display de .button não pode vencer o atributo hidden */
 #installApp[hidden],
 #installHelp[hidden] { display: none; }
+
+/* Telemóvel: a área usa a largura toda, ao lado do menu estreito. */
+@media (max-width: 640px) {
+  .admin-page { overflow-x: hidden; }
+  .admin-shell {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .admin-sidebar {
+    width: 56px;
+    min-width: 0;
+    padding: 16px 4px;
+    overflow: hidden;
+  }
+  .admin-main {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .admin-top {
+    height: auto;
+    min-height: 56px;
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .admin-top-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .admin-top-actions a,
+  .admin-top-actions button {
+    min-height: 44px;
+    padding: 8px 4px;
+    font-size: 13px;
+  }
+  .admin-content {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    box-sizing: border-box;
+    padding: 16px 14px 48px;
+  }
+  .admin-page-heading {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .admin-page-heading h1 { font-size: 34px; line-height: 1.05; }
+  .admin-page-heading p { font-size: 14px; line-height: 1.45; }
+  .admin-stats {
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .admin-stat {
+    min-width: 0;
+    padding: 14px 12px;
+    box-sizing: border-box;
+  }
+  .admin-stat span { font-size: 12px; line-height: 1.3; }
+  .admin-stat b { font-size: 26px !important; line-height: 1.15; }
+  .admin-stat small { font-size: 12px; line-height: 1.35; }
+  .admin-note { font-size: 13px; line-height: 1.45; }
+  .admin-panel-card {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    padding: 14px 12px;
+  }
+  .admin-panel-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .admin-panel-head h2 { font-size: 24px; }
+  .calendar-toolbar,
+  .calendar-date-control {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .calendar-date-control button,
+  .calendar-switch button,
+  .small-action {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+  .calendar-switch button { min-width: 72px; }
+  #calendar {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .calendar-week { min-width: 720px; }
+  .calendar-head-cell,
+  .calendar-hour { font-size: 12px; }
+  .calendar-event,
+  .day-event { font-size: 13px; line-height: 1.3; }
+  .day-agenda { width: 100%; }
+  .day-row { min-height: 72px; font-size: 13px; }
+  .booking-list { width: 100%; }
+  .booking-row {
+    width: 100%;
+    box-sizing: border-box;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 8px 10px;
+    padding: 14px 0;
+    font-size: 14px;
+  }
+  .booking-row .time { font-size: 18px; }
+  .booking-row b { font-size: 16px; }
+  .booking-row small { font-size: 12px; }
+  .booking-row .row-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .booking-row .row-actions .small-action,
+  .booking-row .row-actions a,
+  .booking-row .row-actions button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+}
