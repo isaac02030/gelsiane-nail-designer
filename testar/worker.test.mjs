@@ -19,6 +19,7 @@ const PASSWORD = 'test-pass-not-real';
 
 function createDb() {
   const sessions = [];
+  const limits = [];
   const bookings = [
     {
       id: 1,
@@ -41,7 +42,31 @@ function createDb() {
   function execRun(text, args) {
     if (text.startsWith('CREATE') || text.startsWith('INSERT INTO settings')) return { meta: { changes: 1 } };
     if (text.startsWith('INSERT INTO admin_sessions')) {
-      sessions.push({ token_hash: args[0], expires_at: args[1], created_at: args[2] });
+      sessions.push({
+        token_hash: args[0],
+        expires_at: args[1],
+        created_at: args[2],
+        password_hash: args[3],
+      });
+      return { meta: { changes: 1 } };
+    }
+    if (text.startsWith('INSERT INTO admin_login_limits')) {
+      const row = limits.find((item) => item.ip === args[0]);
+      if (row) {
+        row.failures = 1;
+        row.window_start = args[1];
+      } else limits.push({ ip: args[0], failures: 1, window_start: args[1] });
+      return { meta: { changes: 1 } };
+    }
+    if (text.startsWith('UPDATE admin_login_limits SET failures = failures + 1')) {
+      const row = limits.find((item) => item.ip === args[0]);
+      if (row) row.failures += 1;
+      return { meta: { changes: row ? 1 : 0 } };
+    }
+    if (text.startsWith('DELETE FROM admin_login_limits')) {
+      for (let i = limits.length - 1; i >= 0; i -= 1) {
+        if (limits[i].ip === args[0]) limits.splice(i, 1);
+      }
       return { meta: { changes: 1 } };
     }
     if (text.startsWith('DELETE FROM admin_sessions WHERE expires_at')) {
@@ -66,8 +91,12 @@ function createDb() {
 
   function execAll(text, args) {
     if (text.includes('FROM settings')) return [];
-    if (text.startsWith('SELECT expires_at FROM admin_sessions')) {
+    if (text.includes('FROM admin_sessions WHERE token_hash')) {
       const row = sessions.find((item) => item.token_hash === args[0]);
+      return row ? [row] : [];
+    }
+    if (text.startsWith('SELECT failures, window_start FROM admin_login_limits')) {
+      const row = limits.find((item) => item.ip === args[0]);
       return row ? [row] : [];
     }
     if (text.startsWith('SELECT id, date, time, duration, status')) {
@@ -223,4 +252,67 @@ test('o site público não recebe nome, telemóvel nem token, mesmo com o cookie
   assert.equal(goodbye.status, 200);
   assert.match(cookieToken(goodbye).header, /Max-Age=0/);
   assert.equal(db.sessions.length, 0);
+
+  const openPut = await worker.fetch(
+    new Request('https://gelsiane.pages.dev/api/state', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://gelsiane.pages.dev' },
+      body: '{}',
+    }),
+    env
+  );
+  assert.equal(openPut.status, 401);
+
+  const fresh = await worker.fetch(
+    new Request('https://gelsiane.pages.dev/api/login', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer admingel:${PASSWORD}`,
+        Origin: 'https://gelsiane.pages.dev',
+        'CF-Connecting-IP': '203.0.113.8',
+      },
+    }),
+    env
+  );
+  assert.equal(fresh.status, 200);
+  const held = cookieToken(fresh).token;
+  env.ADMIN_PASSWORD = 'outra-palavra';
+  const afterChange = await worker.fetch(
+    new Request('https://gelsiane.pages.dev/api/state', {
+      headers: {
+        Cookie: `__Host-gelsiane_session=${held}`,
+        'X-Gelsiane-Admin': '1',
+        'CF-Connecting-IP': '203.0.113.8',
+      },
+    }),
+    env
+  );
+  const hiddenAfter = await afterChange.json();
+  assert.equal(hiddenAfter.admin, false);
+  assert.equal(afterChange.headers.get('set-cookie').includes('Max-Age=0'), true);
+  assert.equal(db.sessions.some((item) => item.token_hash && item.password_hash), false);
+  env.ADMIN_PASSWORD = PASSWORD;
+
+  const ip = '203.0.113.9';
+  for (let i = 0; i < 5; i += 1) {
+    const fail = await worker.fetch(
+      new Request('https://gelsiane.pages.dev/api/login', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer admingel:errada',
+          Origin: 'https://gelsiane.pages.dev',
+          'CF-Connecting-IP': ip,
+        },
+      }),
+      env
+    );
+    assert.equal(fail.status, 401);
+  }
+  const blocked = await worker.fetch(
+    new Request('https://gelsiane.pages.dev/api/state', {
+      headers: { Authorization: `Bearer admingel:${PASSWORD}`, 'X-Gelsiane-Admin': '1', 'CF-Connecting-IP': ip },
+    }),
+    env
+  );
+  assert.equal(blocked.status, 429);
 });

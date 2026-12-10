@@ -7,7 +7,7 @@
 - Site de marcações da Gelsiane Nail Designer, tia do Isaac. O objetivo é ficar muito bom e custar o mínimo possível.
 - Conversa original, de quando o site começou a ser feito: https://chatgpt.com/s/cx_6b105a0cab2c8191b16197394915eaaf
 - Hospedagem: Cloudflare Pages, projeto "gelsiane". Endereço principal: https://gelsiane.pages.dev
-- Painel da Gelsiane: https://gelsiane.pages.dev/admin. A senha de demonstração está no README.md.
+- Painel da Gelsiane: https://gelsiane.pages.dev/admin. A palavra-passe não fica neste repositório: no site no ar está só no segredo ADMIN_PASSWORD da Cloudflare.
 
 ## Estrutura
 
@@ -16,7 +16,7 @@
 - A raiz pode ter cópias antigas de alguns arquivos (por exemplo `assets/`, `admin/`). As mudanças de 2026-12-06 foram feitas só em `publicar/`.
 - Painel:
   - `publicar/admin/index.html` carrega os CSS e JS com `?v=` no final do nome.
-  - `publicar/admin/sw.js` guarda cópias do painel no celular. O nome da cache está em `CACHE` (hoje `gelsiane-admin-v3`).
+  - `publicar/admin/sw.js` guarda cópias do painel no celular. O nome da cache está em `CACHE` (hoje `gelsiane-admin-v5`).
   - `publicar/assets/admin.js` é o painel principal (código compactado em poucas linhas).
   - `publicar/assets/admin-clientes.js` e `publicar/assets/admin-clientes.css` têm a ficha da cliente e a tabela "Adicionar clientes".
   - `publicar/assets/admin-novo.css` e `publicar/assets/style.css` são os estilos.

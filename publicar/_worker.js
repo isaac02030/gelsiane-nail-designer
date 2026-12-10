@@ -10,16 +10,19 @@ const MAX_BOOKINGS_PER_SAVE = 5000;
 const CANCEL_LIMIT_MINUTES = 240;
 const SAME_DAY_NOTICE_MINUTES = 120;
 const TOKEN_RE = /^[a-f0-9]{16,64}$/;
-// Nome de utilizador da área. A senha fica na variável secreta ADMIN_PASSWORD,
-// em texto simples: o servidor compara SHA-256("admingel:" + ADMIN_PASSWORD)
-// com SHA-256 do cabeçalho "Bearer admingel:palavra-passe".
+// Utilizador fixo. ADMIN_PASSWORD é a palavra-passe em texto, não um hash.
+// O cliente manda Authorization: Bearer admingel:<palavra-passe>.
+// Compara-se o SHA-256 do texto depois de "Bearer " (admingel:<palavra-passe>)
+// com o SHA-256 de "admingel:" + ADMIN_PASSWORD. A palavra "Bearer" não entra no hash.
 const ADMIN_USER = 'admingel';
 const SESSION_COOKIE = '__Host-gelsiane_session';
-// Sessão da área: 2 meses. Max-Age do cookie e expires_at na D1 usam este prazo.
+// Janela deslizante: 60 dias desde a última visita. Teto absoluto: 180 dias desde o login.
 const SESSION_SECONDS = 60 * 24 * 60 * 60;
 const SESSION_MS = SESSION_SECONDS * 1000;
-// Depois de um dia de uso, o prazo volta a contar 60 dias a partir dessa visita.
+const ABSOLUTE_MS = 180 * 24 * 60 * 60 * 1000;
 const SESSION_REFRESH_MS = 24 * 60 * 60 * 1000;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_FAILURES = 5;
 const ADMIN_MARK = 'X-Gelsiane-Admin';
 // Igual ao horário padrão do site (WEEK no app.js), usado enquanto a Gelsiane não gravar outro.
 const DEFAULT_HOURS = {
@@ -83,7 +86,7 @@ async function handleApi(request, env, url) {
       if (!env.ADMIN_PASSWORD) {
         return json({ error: 'A senha da área ainda não foi configurada no servidor (ADMIN_PASSWORD).' }, 500);
       }
-      return finishAdmin(request, env, await adminAuth(request, env), json({ ok: true }), 'Senha incorreta.');
+      return answerLogin(request, env);
     case 'DELETE /api/session':
       return deleteSession(request, env);
     case 'POST /api/bookings':
@@ -127,10 +130,25 @@ function ensureSchema(db) {
           `CREATE TABLE IF NOT EXISTS admin_sessions (
             token_hash TEXT PRIMARY KEY,
             expires_at INTEGER NOT NULL,
-            created_at INTEGER NOT NULL
+            created_at INTEGER NOT NULL,
+            password_hash TEXT NOT NULL DEFAULT ''
+          )`
+        ),
+        db.prepare(
+          `CREATE TABLE IF NOT EXISTS admin_login_limits (
+            ip TEXT PRIMARY KEY,
+            failures INTEGER NOT NULL,
+            window_start INTEGER NOT NULL
           )`
         ),
       ])
+      .then(async () => {
+        try {
+          await db.prepare('ALTER TABLE admin_sessions ADD COLUMN password_hash TEXT').run();
+        } catch {
+          // A coluna já existe quando a tabela foi criada com ela.
+        }
+      })
       .catch((error) => {
         schemaReady = null;
         throw error;
@@ -143,6 +161,7 @@ function ensureSchema(db) {
 
 async function getState(request, env) {
   const auth = await adminAuth(request, env);
+  if (auth.limited) return tooMany();
   const admin = auth.ok;
   const settings = await loadSettings(env.DB, admin ? SETTINGS_KEYS : PUBLIC_SETTINGS);
   let bookings;
@@ -167,8 +186,9 @@ async function getState(request, env) {
 
 async function putState(request, env) {
   const auth = await adminAuth(request, env);
+  if (auth.limited) return tooMany();
   if (!auth.ok) {
-    return json({ error: 'Sessão inválida. Entra outra vez na área.' }, 401);
+    return finishAdmin(request, env, auth, null, 'Sessão inválida. Entra outra vez na área.');
   }
   const body = await readJson(request, MAX_BODY_CHARS);
   if (!body || typeof body !== 'object') return json({ error: 'Pedido inválido.' }, 400);
@@ -455,6 +475,43 @@ function findService(services, wanted) {
 
 // ---------- Utilitários ----------
 
+function clientIp(request) {
+  const cf = request.headers.get('CF-Connecting-IP');
+  if (cf) return cf.trim().slice(0, 80);
+  const forwarded = request.headers.get('X-Forwarded-For');
+  if (forwarded) return forwarded.split(',')[0].trim().slice(0, 80) || 'local';
+  return 'local';
+}
+
+function tooMany() {
+  return json({ error: 'Demasiadas tentativas. Espera 15 minutos e tenta outra vez.' }, 429);
+}
+
+async function isRateLimited(db, ip, now = Date.now()) {
+  const row = await db.prepare('SELECT failures, window_start FROM admin_login_limits WHERE ip = ?1').bind(ip).first();
+  if (!row) return false;
+  if (now - Number(row.window_start) > LOGIN_WINDOW_MS) return false;
+  return Number(row.failures) >= LOGIN_MAX_FAILURES;
+}
+
+async function recordFailure(db, ip, now = Date.now()) {
+  const row = await db.prepare('SELECT failures, window_start FROM admin_login_limits WHERE ip = ?1').bind(ip).first();
+  if (!row || now - Number(row.window_start) > LOGIN_WINDOW_MS) {
+    await db
+      .prepare(
+        'INSERT INTO admin_login_limits (ip, failures, window_start) VALUES (?1, 1, ?2) ON CONFLICT(ip) DO UPDATE SET failures = 1, window_start = excluded.window_start'
+      )
+      .bind(ip, now)
+      .run();
+    return;
+  }
+  await db.prepare('UPDATE admin_login_limits SET failures = failures + 1 WHERE ip = ?1').bind(ip).run();
+}
+
+async function clearFailures(db, ip) {
+  await db.prepare('DELETE FROM admin_login_limits WHERE ip = ?1').bind(ip).run();
+}
+
 async function bearerIsAdmin(request, env) {
   const expected = env.ADMIN_PASSWORD;
   if (!expected) return false;
@@ -471,22 +528,44 @@ async function bearerIsAdmin(request, env) {
 // O cookie só conta na área (cabeçalho X-Gelsiane-Admin). O site público
 // também chama /api/state e não deve receber nomes nem telemóveis.
 async function adminAuth(request, env) {
-  const bearer = await bearerIsAdmin(request, env);
-  let session = null;
-  if (request.headers.get(ADMIN_MARK) === '1') {
-    session = await loadSession(env.DB, request);
+  const ip = clientIp(request);
+  const hasBearer = (request.headers.get('Authorization') || '').startsWith('Bearer ');
+  if (hasBearer && (await isRateLimited(env.DB, ip))) {
+    return { ok: false, limited: true, bearer: false, session: null, clearCookie: false };
   }
-  return { ok: bearer || Boolean(session), bearer, session };
+  const bearer = hasBearer ? await bearerIsAdmin(request, env) : false;
+  if (hasBearer && !bearer) await recordFailure(env.DB, ip);
+  else if (bearer) await clearFailures(env.DB, ip);
+
+  let session = null;
+  let clearCookie = false;
+  if (request.headers.get(ADMIN_MARK) === '1') {
+    const loaded = await loadSession(env, request);
+    if (loaded && loaded.reject) clearCookie = true;
+    else session = loaded;
+  }
+  return { ok: bearer || Boolean(session), limited: false, bearer, session, clearCookie };
+}
+
+async function answerLogin(request, env) {
+  const auth = await adminAuth(request, env);
+  if (auth.limited) return tooMany();
+  if (!auth.ok && !(request.headers.get('Authorization') || '').startsWith('Bearer ')) {
+    await recordFailure(env.DB, clientIp(request));
+  }
+  return finishAdmin(request, env, auth, json({ ok: true }), 'Senha incorreta.');
 }
 
 async function finishAdmin(request, env, auth, response, denyMessage) {
+  if (auth.limited) return tooMany();
   if (!auth.ok) {
-    return denyMessage ? json({ error: denyMessage }, 401) : response;
+    const base = denyMessage ? json({ error: denyMessage }, 401) : response;
+    return auth.clearCookie ? withCookie(base, sessionSetCookie('', 0)) : base;
   }
   try {
     const now = Date.now();
     if (auth.bearer && !auth.session) {
-      return withCookie(response, await issueSession(env.DB, now));
+      return withCookie(response, await issueSession(env.DB, env, now));
     }
     if (auth.session && now - (auth.session.expiresAt - SESSION_MS) >= SESSION_REFRESH_MS) {
       return withCookie(response, await touchSession(env.DB, auth.session, now));
@@ -537,38 +616,71 @@ async function sha256Hex(value) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function loadSession(db, request, now = Date.now()) {
+function sessionEnd(createdAt, now) {
+  return Math.min(now + SESSION_MS, createdAt + ABSOLUTE_MS);
+}
+
+function sessionMaxAge(createdAt, now) {
+  return Math.max(0, Math.floor((sessionEnd(createdAt, now) - now) / 1000));
+}
+
+async function passwordsMatch(stored, current) {
+  if (typeof stored !== 'string' || typeof current !== 'string' || stored.length !== current.length || !stored) {
+    return false;
+  }
+  const encoder = new TextEncoder();
+  return crypto.subtle.timingSafeEqual(encoder.encode(stored), encoder.encode(current));
+}
+
+async function loadSession(env, request, now = Date.now()) {
+  const db = env.DB;
   const raw = readCookie(request.headers.get('Cookie'), SESSION_COOKIE);
   if (!/^[a-f0-9]{64}$/.test(raw)) return null;
   const hash = await sha256Hex(raw);
-  const row = await db.prepare('SELECT expires_at FROM admin_sessions WHERE token_hash = ?1').bind(hash).first();
+  const row = await db
+    .prepare('SELECT expires_at, created_at, password_hash FROM admin_sessions WHERE token_hash = ?1')
+    .bind(hash)
+    .first();
   if (!row) return null;
   const expiresAt = Number(row.expires_at);
-  if (!Number.isFinite(expiresAt) || expiresAt <= now) {
+  const createdAt = Number(row.created_at);
+  const fingerprint = await sha256Hex(String(env.ADMIN_PASSWORD || ''));
+  const expired = !Number.isFinite(expiresAt) || expiresAt <= now;
+  const tooOld = !Number.isFinite(createdAt) || now >= createdAt + ABSOLUTE_MS;
+  const samePassword = await passwordsMatch(row.password_hash, fingerprint);
+  if (expired || tooOld || !samePassword) {
     await db.prepare('DELETE FROM admin_sessions WHERE token_hash = ?1').bind(hash).run();
-    return null;
+    return { reject: true };
   }
-  return { hash, raw, expiresAt };
+  return { hash, raw, expiresAt, createdAt };
 }
 
-async function issueSession(db, now = Date.now()) {
+async function issueSession(db, env, now = Date.now()) {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   const raw = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
   const hash = await sha256Hex(raw);
+  const passwordHash = await sha256Hex(String(env.ADMIN_PASSWORD || ''));
   await db
-    .prepare('INSERT INTO admin_sessions (token_hash, expires_at, created_at) VALUES (?1, ?2, ?3)')
-    .bind(hash, now + SESSION_MS, now)
+    .prepare(
+      'INSERT INTO admin_sessions (token_hash, expires_at, created_at, password_hash) VALUES (?1, ?2, ?3, ?4)'
+    )
+    .bind(hash, sessionEnd(now, now), now, passwordHash)
     .run();
   await db.prepare('DELETE FROM admin_sessions WHERE expires_at <= ?1').bind(now).run();
-  return sessionSetCookie(raw, SESSION_SECONDS);
+  return sessionSetCookie(raw, sessionMaxAge(now, now));
 }
 
 async function touchSession(db, session, now = Date.now()) {
+  const expiresAt = sessionEnd(session.createdAt, now);
+  if (expiresAt <= now) {
+    await db.prepare('DELETE FROM admin_sessions WHERE token_hash = ?1').bind(session.hash).run();
+    return sessionSetCookie('', 0);
+  }
   await db
     .prepare('UPDATE admin_sessions SET expires_at = ?1 WHERE token_hash = ?2')
-    .bind(now + SESSION_MS, session.hash)
+    .bind(expiresAt, session.hash)
     .run();
-  return sessionSetCookie(session.raw, SESSION_SECONDS);
+  return sessionSetCookie(session.raw, sessionMaxAge(session.createdAt, now));
 }
 
 async function deleteSession(request, env) {
