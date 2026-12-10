@@ -1,0 +1,1226 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gelsiane Nail Designer · Unhas de gel e fibra em Portalegre</title>
+  <meta name="description" content="Gelsiane Nail Designer em Portalegre: fibra, banho de gel, gelinho com blindagem, manutenção e nail art. Vê os preços e marca online.">
+  <meta name="theme-color" content="#0c0909">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_PT">
+  <meta property="og:title" content="Gelsiane Nail Designer · Portalegre">
+  <meta property="og:description" content="Unhas de gel e fibra em Portalegre. Vê os serviços e marca online.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230c0909'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-style='italic' font-size='38' text-anchor='middle' fill='%23b89068'%3Eg%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0c0909;
+      --ink-2: #141010;
+      --wine: #3b1218;
+      --wine-2: #5a1c25;
+      --choc: #241712;
+      --gold: #b89068;
+      --gold-2: #d6b48a;
+      --text: #ede6dd;
+      --muted: #a89c91;
+      --line: rgba(237, 230, 221, 0.12);
+      --cream: #efe9e2;
+      --cream-ink: #1a1212;
+      --cream-muted: #5f4f47;
+      --serif: 'Cormorant Garamond', Georgia, serif;
+      --sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --wrap: min(1200px, 100% - 40px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    body {
+      margin: 0;
+      background: var(--ink);
+      color: var(--text);
+      font: 16px/1.6 var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    img { display: block; max-width: 100%; }
+    a { color: inherit; }
+    .wrap { width: var(--wrap); margin-inline: auto; }
+    :focus-visible { outline: 2px solid var(--gold-2); outline-offset: 3px; }
+
+    .skip-link {
+      position: absolute;
+      left: 16px;
+      top: -64px;
+      z-index: 100;
+      padding: 12px 18px;
+      background: var(--gold);
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .skip-link:focus { top: 16px; }
+
+    h1, h2, h3 { margin: 0; font-family: var(--serif); font-weight: 500; line-height: 1.02; }
+    em { font-style: italic; color: var(--gold-2); }
+    .title { font-size: clamp(38px, 5.5vw, 72px); }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 20px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .eyebrow::before { content: ''; width: 32px; height: 1px; background: currentColor; }
+    .lead { color: var(--muted); font-size: 17px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px 28px;
+      border: 1px solid var(--gold);
+      background: var(--gold);
+      color: var(--ink);
+      font: 600 13px/1 var(--sans);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.25s, color 0.25s, border-color 0.25s;
+    }
+    .btn:hover { background: var(--gold-2); border-color: var(--gold-2); }
+    .btn:active { transform: translateY(1px); }
+    .btn-ghost { background: transparent; color: var(--gold-2); }
+    .btn-ghost:hover { background: var(--gold); color: var(--ink); }
+    .btn-sm { padding: 11px 18px; font-size: 11px; }
+    .btn-block { width: 100%; }
+    .link {
+      color: var(--gold-2);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+    .link:hover { color: var(--text); }
+
+    /* Cabeçalho */
+    .header {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 50;
+      border-bottom: 1px solid transparent;
+      transition: background-color 0.3s, border-color 0.3s;
+    }
+    .header.scrolled {
+      background: rgba(12, 9, 9, 0.88);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border-color: var(--line);
+    }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 76px; }
+    .brand { display: flex; flex-direction: column; line-height: 1; text-decoration: none; }
+    .brand b { font: 500 26px/1 var(--serif); letter-spacing: 0.22em; }
+    .brand small { margin-top: 6px; font-size: 10px; letter-spacing: 0.42em; text-transform: uppercase; color: var(--gold); }
+    .nav { display: flex; align-items: center; gap: 32px; }
+    .nav a:not(.btn) { font-size: 13px; letter-spacing: 0.08em; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+    .nav a:not(.btn):hover { color: var(--text); }
+    .nav a.nav-admin-mobile { display: none; }
+    .nav { margin-left: auto; }
+    .admin-menu { position: relative; }
+    .admin-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      opacity: 0.45;
+      transition: opacity 0.2s;
+    }
+    .admin-toggle:hover, .admin-toggle:focus-visible, .admin-toggle[aria-expanded="true"] { opacity: 1; }
+    .admin-toggle span, .admin-toggle span::before, .admin-toggle span::after {
+      display: block;
+      width: 16px;
+      height: 1.5px;
+      background: var(--muted);
+    }
+    .admin-toggle span { position: relative; }
+    .admin-toggle span::before, .admin-toggle span::after { content: ''; position: absolute; left: 0; }
+    .admin-toggle span::before { top: -5px; }
+    .admin-toggle span::after { top: 5px; }
+    .admin-dropdown {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      min-width: 200px;
+      padding: 6px;
+      background: var(--ink-2);
+      border: 1px solid var(--line);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .admin-dropdown a { display: block; padding: 12px 14px; font-size: 14px; color: var(--text); text-decoration: none; white-space: nowrap; }
+    .admin-dropdown a:hover, .admin-dropdown a:focus-visible { background: var(--line); }
+    .menu-toggle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid var(--line);
+      background: transparent;
+      cursor: pointer;
+    }
+    .menu-toggle span, .menu-toggle span::before, .menu-toggle span::after {
+      display: block;
+      width: 20px;
+      height: 1.5px;
+      background: var(--text);
+      transition: transform 0.25s, background-color 0.25s;
+    }
+    .menu-toggle span { position: relative; }
+    .menu-toggle span::before, .menu-toggle span::after { content: ''; position: absolute; left: 0; }
+    .menu-toggle span::before { top: -6px; }
+    .menu-toggle span::after { top: 6px; }
+    .menu-toggle[aria-expanded="true"] span { background: transparent; }
+    .menu-toggle[aria-expanded="true"] span::before { transform: translateY(6px) rotate(45deg); }
+    .menu-toggle[aria-expanded="true"] span::after { transform: translateY(-6px) rotate(-45deg); }
+
+    /* Topo */
+    .hero {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 100svh;
+      padding: 120px 0 72px;
+      overflow: hidden;
+      background:
+        radial-gradient(55% 65% at 78% 45%, rgba(90, 28, 37, 0.6), transparent 70%),
+        radial-gradient(40% 40% at 10% 90%, rgba(36, 23, 18, 0.9), transparent 70%),
+        var(--ink);
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 56px; align-items: center; }
+    .hero h1 { font-size: clamp(52px, 8vw, 120px); line-height: 0.92; letter-spacing: -0.01em; }
+    .hero .lead { max-width: 44ch; margin: 28px 0 36px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+    .hero-facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 40px;
+      margin: 56px 0 0;
+      padding: 24px 0 0;
+      list-style: none;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .hero-facts b { display: block; font: 500 24px/1.2 var(--serif); color: var(--text); }
+    .hero-photo { position: relative; isolation: isolate; width: 100%; max-width: 480px; justify-self: end; aspect-ratio: 4 / 5; }
+    .hero-photo::before {
+      content: '';
+      position: absolute;
+      inset: -18px -18px 48px 48px;
+      z-index: -1;
+      border: 1px solid rgba(184, 144, 104, 0.45);
+    }
+    .hero-photo img { width: 100%; height: 100%; object-fit: cover; filter: saturate(0.85) contrast(1.05); }
+    .hero-photo::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to top, var(--ink) 0%, transparent 38%),
+        linear-gradient(to right, rgba(12, 9, 9, 0.7), transparent 35%);
+      pointer-events: none;
+    }
+
+    /* Faixa */
+    .ticker { overflow: hidden; background: var(--wine); border-block: 1px solid var(--line); }
+    .ticker-track { display: flex; width: max-content; animation: ticker 45s linear infinite; }
+    .ticker span { padding: 18px 28px; font: italic 500 24px/1 var(--serif); white-space: nowrap; }
+    .ticker span::after { content: '✦'; margin-left: 56px; font-style: normal; font-size: 12px; color: var(--gold); vertical-align: middle; }
+    @keyframes ticker { to { transform: translateX(-50%); } }
+
+    /* Secções */
+    .section { padding: clamp(80px, 12vw, 150px) 0; }
+    .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px 48px; margin-bottom: 56px; }
+    .section-head .lead { max-width: 40ch; margin: 0; }
+
+    /* Serviços */
+    .svc-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+    .svc {
+      display: grid;
+      grid-template-columns: 64px 1fr auto auto;
+      align-items: center;
+      gap: 24px;
+      padding: 26px 12px;
+      border-bottom: 1px solid var(--line);
+      transition: background-color 0.3s;
+    }
+    .svc:hover { background: linear-gradient(90deg, rgba(90, 28, 37, 0.35), transparent); }
+    .svc-num { font: italic 500 18px/1 var(--serif); color: var(--gold); }
+    .svc h3 { font-size: clamp(24px, 2.6vw, 32px); overflow-wrap: anywhere; }
+    .svc p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+    .svc-price { font: 500 30px/1 var(--serif); color: var(--gold-2); text-align: right; white-space: nowrap; }
+    .svc-price small { display: block; margin-top: 4px; font: 12px/1 var(--sans); color: var(--muted); }
+    .services-note { margin: 32px 0 0; font-size: 15px; color: var(--muted); }
+
+    /* Galeria */
+    .gallery { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: clamp(180px, 22vw, 300px); grid-auto-flow: dense; gap: 14px; }
+    .g-item { position: relative; overflow: hidden; padding: 0; border: 0; background: var(--ink-2); cursor: zoom-in; }
+    .g-item.big { grid-column: span 2; grid-row: span 2; }
+    .g-item img { width: 100%; height: 100%; object-fit: cover; filter: saturate(0.9); transition: transform 0.8s, filter 0.5s; }
+    .g-item:hover img, .g-item:focus-visible img { transform: scale(1.04); filter: saturate(1); }
+    .gallery-more { margin: 28px 0 0; font-size: 15px; color: var(--muted); }
+
+    /* Sobre */
+    .about { background: linear-gradient(160deg, var(--wine) 0%, var(--choc) 100%); }
+    .about-grid { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: clamp(40px, 6vw, 96px); align-items: center; }
+    .about-img img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+    .about .lead { color: rgba(237, 230, 221, 0.75); max-width: 52ch; margin: 24px 0 0; }
+    .about blockquote {
+      margin: 36px 0;
+      padding-left: 24px;
+      border-left: 1px solid var(--gold);
+      font: italic 500 clamp(26px, 3vw, 36px)/1.2 var(--serif);
+      color: var(--gold-2);
+    }
+    .about-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin: 0; padding: 0; list-style: none; }
+    .about-list li { font-size: 14px; color: rgba(237, 230, 221, 0.7); }
+    .about-list b { display: block; margin-bottom: 4px; font: 500 21px/1.2 var(--serif); color: var(--text); }
+
+    /* Marcação */
+    .booking { background: var(--cream); color: var(--cream-ink); color-scheme: light; }
+    .booking .eyebrow { color: #7a5638; }
+    .booking em { color: var(--wine-2); }
+    .booking .lead { color: var(--cream-muted); margin: 24px 0 0; max-width: 46ch; }
+    .booking-grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(40px, 6vw, 96px); align-items: start; }
+    .steps { margin: 40px 0 32px; padding: 0; list-style: none; counter-reset: step; }
+    .steps li {
+      counter-increment: step;
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 12px;
+      padding: 16px 0;
+      border-top: 1px solid #d9cec4;
+      font-size: 15px;
+      color: var(--cream-muted);
+    }
+    .steps li::before { content: '0' counter(step); font: italic 500 22px/1.2 var(--serif); color: #7a5638; }
+    .steps b { display: block; color: var(--cream-ink); }
+    .rules p { margin: 0 0 6px; font-size: 14px; color: var(--cream-muted); }
+    .rules p::before { content: '·'; margin-right: 8px; color: #7a5638; font-weight: 700; }
+    .card { padding: clamp(24px, 4vw, 44px); background: #fff; box-shadow: 0 30px 60px -30px rgba(26, 18, 18, 0.35); }
+    .field { display: grid; gap: 6px; margin-bottom: 22px; }
+    .field label { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #6b5a52; }
+    .field label span { font-weight: 400; letter-spacing: 0; text-transform: none; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 0;
+      border: 0;
+      border-bottom: 1px solid #cdbfb4;
+      border-radius: 0;
+      background: transparent;
+      color: var(--cream-ink);
+      font: 16px/1.4 var(--sans);
+      -webkit-appearance: none;
+      appearance: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field select {
+      padding-right: 28px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235a1c25' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 4px center;
+      cursor: pointer;
+    }
+    .field textarea { min-height: 90px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--wine-2); box-shadow: 0 1px 0 var(--wine-2); }
+    .field select:disabled { opacity: 0.55; cursor: not-allowed; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .summary { margin: -8px 0 22px; font-size: 14px; color: var(--wine-2); }
+    .hint { margin: -10px 0 22px; font-size: 13px; color: #6b5a52; }
+    .hint.warning { color: #9b2335; }
+    .summary:empty, .hint:empty, .status:empty { display: none; }
+    .privacy-note { margin: 0 0 20px; font-size: 13px; color: #6b5a52; }
+    .booking .link { color: var(--wine-2); }
+    .btn-wine { background: var(--wine-2); border-color: var(--wine-2); color: #fff; }
+    .btn-wine:hover { background: var(--wine); border-color: var(--wine); }
+    .status { margin-top: 16px; font-size: 14px; }
+    .status.error { color: #9b2335; }
+    .status.ok { color: #2f6b45; }
+
+    /* Contacto */
+    .contact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .c-card { padding: clamp(28px, 3vw, 40px); background: var(--ink); }
+    .c-card h3 { margin-bottom: 14px; font-size: 30px; }
+    .c-card p { margin: 0 0 10px; color: var(--muted); }
+    .contact-links { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+    .hours { width: 100%; border-collapse: collapse; font-size: 15px; }
+    .hours th { padding: 10px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; color: var(--muted); }
+    .hours td { padding: 10px 0; border-bottom: 1px solid var(--line); text-align: right; }
+
+    /* Privacidade e rodapé */
+    .privacy { padding: 64px 0; background: var(--ink-2); border-top: 1px solid var(--line); }
+    .privacy h2 { margin-bottom: 16px; font-size: 30px; }
+    .privacy p { max-width: 75ch; margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+    .footer { padding: 48px 0; border-top: 1px solid var(--line); }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
+    .footer nav { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+    .footer nav a { font-size: 13px; color: var(--muted); text-decoration: none; }
+    .footer nav a:hover { color: var(--text); }
+    .copy { width: 100%; margin: 0; padding-top: 24px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+
+    .mobile-cta { display: none; }
+
+    /* Fotografia ampliada */
+    .lightbox { max-width: min(92vw, 900px); max-height: 92svh; padding: 0; border: 0; background: transparent; color: var(--text); }
+    .lightbox::backdrop { background: rgba(8, 6, 6, 0.92); }
+    .lightbox img { max-height: 80svh; width: auto; margin: 0 auto; }
+    .lightbox-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; }
+    .lightbox-caption { font: italic 500 22px/1.2 var(--serif); }
+
+    /* Animação ao rolar */
+    .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.8s ease, transform 0.8s ease; }
+    .js .reveal.is-in { opacity: 1; transform: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .ticker-track { animation: none; }
+      .js .reveal { opacity: 1; transform: none; transition: none; }
+      .g-item img { transition: none; }
+    }
+
+    @media (max-width: 860px) {
+      .menu-toggle { display: inline-flex; }
+      .nav {
+        position: fixed;
+        inset: 76px 0 auto;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 8px 20px 24px;
+        background: var(--ink);
+        border-bottom: 1px solid var(--line);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-8px);
+        transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
+      }
+      .nav.open { opacity: 1; visibility: visible; transform: none; }
+      .nav a:not(.btn) { padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+      .nav .btn { margin-top: 18px; }
+      .nav { margin-left: 0; }
+      .admin-menu { display: none; }
+      .nav a.nav-admin-mobile { display: block; margin-top: 18px; padding: 8px 0; border-bottom: 0; font-size: 12px; text-align: center; color: var(--muted); opacity: 0.6; }
+      .hero { min-height: auto; padding: 110px 0 64px; }
+      .hero-grid, .about-grid, .booking-grid { grid-template-columns: 1fr; }
+      .hero-photo { justify-self: center; max-width: 420px; }
+      .contact-grid { grid-template-columns: 1fr; }
+      .gallery { grid-template-columns: repeat(2, 1fr); grid-auto-rows: clamp(160px, 46vw, 320px); }
+      .mobile-cta {
+        display: block;
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 40;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        background: rgba(12, 9, 9, 0.94);
+        border-top: 1px solid var(--line);
+        transform: translateY(110%);
+        transition: transform 0.3s;
+      }
+      .mobile-cta.show { transform: none; }
+      .footer { padding-bottom: 110px; }
+    }
+
+    @media (max-width: 640px) {
+      .hero-facts { gap: 16px 28px; }
+      .svc { grid-template-columns: 1fr auto; gap: 12px 16px; padding: 22px 4px; }
+      .svc-num { display: none; }
+      .svc .btn { grid-column: 1 / -1; justify-self: start; }
+      .gallery { gap: 8px; }
+      .about-list, .field-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Saltar para o conteúdo</a>
+
+  <header class="header" id="header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#inicio" aria-label="Gelsiane Nail Designer, início">
+        <b>GELSIANE</b>
+        <small>Nail Designer</small>
+      </a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="mainNav"><span></span></button>
+      <nav class="nav" id="mainNav" aria-label="Navegação principal">
+        <a href="#servicos">Serviços</a>
+        <a href="#galeria">Trabalhos</a>
+        <a href="#sobre">Sobre</a>
+        <a href="#contacto">Contacto</a>
+        <a class="btn btn-ghost btn-sm" href="#marcar">Marcar horário</a>
+        <a class="nav-admin-mobile" href="admin/index.html">Área da Gelsiane</a>
+      </nav>
+      <div class="admin-menu">
+        <button class="admin-toggle" id="adminToggle" type="button" aria-label="Mais opções" aria-expanded="false" aria-controls="adminDropdown"><span></span></button>
+        <div class="admin-dropdown" id="adminDropdown" hidden>
+          <a href="admin/index.html"><span aria-hidden="true">🔒</span> Área da Gelsiane</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <section class="hero" id="inicio">
+      <div class="wrap hero-grid">
+        <div class="reveal">
+          <p class="eyebrow">Nail designer · Portalegre</p>
+          <h1>A beleza mora nos <em>detalhes.</em></h1>
+          <p class="lead">Fibra, banho de gel, gelinho e nail art, num atendimento individual e sem pressas. Um tempo reservado só para ti.</p>
+          <div class="hero-actions">
+            <a class="btn" href="#marcar">Marcar pelo WhatsApp</a>
+            <a class="btn btn-ghost" href="#servicos">Ver preços</a>
+          </div>
+          <ul class="hero-facts" aria-label="Informações rápidas">
+            <li><b>1 a 1</b>Atendimento individual</li>
+            <li><b>Seg a Sáb</b>Sempre com marcação</li>
+            <li><b>MB WAY</b>e Multibanco</li>
+          </ul>
+        </div>
+        <div class="hero-photo reveal">
+          <img src="assets/clientes/foto-01.jpg" alt="Unhas feitas pela Gelsiane Nail Designer em Portalegre" fetchpriority="high">
+        </div>
+      </div>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span>Fibra</span><span>Banho de gel</span><span>Gelinho com blindagem</span><span>Nail art</span><span>Encapsulada</span><span>Portalegre</span>
+        <span>Fibra</span><span>Banho de gel</span><span>Gelinho com blindagem</span><span>Nail art</span><span>Encapsulada</span><span>Portalegre</span>
+      </div>
+    </div>
+
+    <section class="section" id="servicos" aria-labelledby="servicosTitulo">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">Serviços e preços</p>
+            <h2 class="title" id="servicosTitulo">Escolhe o teu <em>cuidado</em></h2>
+          </div>
+          <p class="lead">Preços atuais. A duração é uma estimativa e reserva o tempo necessário para cada serviço.</p>
+        </div>
+        <ul class="svc-list" id="servicesList"></ul>
+        <p class="services-note">Queres juntar mais do que um serviço? Indica-o nas observações ao marcar ou <a class="link" href="https://wa.me/351964292805" target="_blank" rel="noopener noreferrer">fala comigo pelo WhatsApp</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="galeria" aria-labelledby="galeriaTitulo" style="padding-top: 0">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">Trabalhos</p>
+            <h2 class="title" id="galeriaTitulo">Pequenos detalhes, <em>grandes encantos</em></h2>
+          </div>
+        </div>
+        <div class="gallery reveal" id="gallery">
+          <button class="g-item big" type="button" data-src="assets/clientes/foto-02.jpg" data-label="Trabalho 1 de 14" aria-label="Ampliar fotografia 1 de 14">
+            <img src="assets/clientes/foto-02.jpg" alt="Unhas feitas pela Gelsiane, trabalho 1" loading="lazy">
+          </button>
+          <button class="g-item" type="button" data-src="assets/clientes/foto-03.jpg" data-label="Trabalho 2 de 14" aria-label="Ampliar fotografia 2 de 14">
+            <img src="assets/clientes/foto-03.jpg" alt="Unhas feitas pela Gelsiane, trabalho 2" loading="lazy">
+          </button>
+          <button class="g-item" type="button" data-src="assets/clientes/foto-04.jpg" data-label="Trabalho 3 de 14" aria-label="Ampliar fotografia 3 de 14">
+            <img src="assets/clientes/foto-04.jpg" alt="Unhas feitas pela Gelsiane, trabalho 3" loading="lazy">
+          </button>
+          <button class="g-item" type="button" data-src="assets/clientes/foto-05.jpg" data-label="Trabalho 4 de 14" aria-label="Ampliar fotografia 4 de 14">
+            <img src="assets/clientes/foto-05.jpg" alt="Unhas feitas pela Gelsiane, trabalho 4" loading="lazy">
+          </button>
+          <button class="g-item" type="button" data-src="assets/clientes/foto-06.jpg" data-label="Trabalho 5 de 14" aria-label="Ampliar fotografia 5 de 14">
+            <img src="assets/clientes/foto-06.jpg" alt="Unhas feitas pela Gelsiane, trabalho 5" loading="lazy">
+          </button>
+          <button class="g-item" type="button" data-src="assets/clientes/foto-07.jpg" data-label="Trabalho 6 de 14" aria-label="Ampliar fotografia 6 de 14">
+            <img src="assets/clientes/foto-07.jpg" alt="Unhas feitas pela Gelsiane, trabalho 6" loading="lazy">
+          </button>
+          <button class="g-item" type="button" data-src="assets/clientes/foto-08.jpg" data-label="Trabalho 7 de 14" aria-label="Ampliar fotografia 7 de 14">
+            <img src="assets/clientes/foto-08.jpg" alt="Unhas feitas pela Gelsiane, trabalho 7" loading="lazy">
+          </button>
+          <button class="g-item big" type="button" data-src="assets/clientes/foto-09.jpg" data-label="Trabalho 8 de 14" aria-label="Ampliar fotografia 8 de 14">
+            <img src="assets/clientes/foto-09.jpg" alt="Unhas feitas pela Gelsiane, trabalho 8" loading="lazy">
+          </button>
+          <button class="g-item" type="button" data-src="assets/clientes/foto-10.jpg" data-label="Trabalho 9 de 14" aria-label="Ampliar fotografia 9 de 14">
+            <img src="assets/clientes/foto-10.jpg" alt="Unhas feitas pela Gelsiane, trabalho 9" loading="lazy">
+          </button>
+          <button class="g-item" type="button" data-src="assets/clientes/foto-11.jpg" data-label="Trabalho 10 de 14" aria-label="Ampliar fotografia 10 de 14">
+            <img src="assets/clientes/foto-11.jpg" alt="Unhas feitas pela Gelsiane, trabalho 10" loading="lazy">
+          </button>
+          <button class="g-item" type="button" data-src="assets/clientes/foto-12.jpg" data-label="Trabalho 11 de 14" aria-label="Ampliar fotografia 11 de 14">
+            <img src="assets/clientes/foto-12.jpg" alt="Unhas feitas pela Gelsiane, trabalho 11" loading="lazy">
+          </button>
+          <button class="g-item" type="button" data-src="assets/clientes/foto-13.jpg" data-label="Trabalho 12 de 14" aria-label="Ampliar fotografia 12 de 14">
+            <img src="assets/clientes/foto-13.jpg" alt="Unhas feitas pela Gelsiane, trabalho 12" loading="lazy">
+          </button>
+          <button class="g-item" type="button" data-src="assets/clientes/foto-14.jpg" data-label="Trabalho 13 de 14" aria-label="Ampliar fotografia 13 de 14">
+            <img src="assets/clientes/foto-14.jpg" alt="Unhas feitas pela Gelsiane, trabalho 13" loading="lazy">
+          </button>
+          <button class="g-item" type="button" data-src="assets/clientes/foto-01.jpg" data-label="Trabalho 14 de 14" aria-label="Ampliar fotografia 14 de 14">
+            <img src="assets/clientes/foto-01.jpg" alt="Unhas feitas pela Gelsiane, trabalho 14" loading="lazy">
+          </button>
+        </div>
+        <p class="gallery-more">Mais trabalhos no Instagram: <a class="link" href="https://www.instagram.com/gelsiane_naildesigner/" target="_blank" rel="noopener noreferrer">@gelsiane_naildesigner</a></p>
+      </div>
+    </section>
+
+    <section class="section about" id="sobre" aria-labelledby="sobreTitulo">
+      <div class="wrap about-grid">
+        <div class="about-img reveal">
+          <img src="assets/marca-gelsiane.jpg" alt="Marca Gelsiane Nail Designer" loading="lazy">
+        </div>
+        <div class="reveal">
+          <p class="eyebrow">Sobre mim</p>
+          <h2 class="title" id="sobreTitulo">Um momento <em>só teu</em></h2>
+          <p class="lead">Trabalho sozinha, num espaço próprio em Portalegre. Cada marcação é um momento reservado só para ti, com atenção ao que gostas e cuidado em cada acabamento.</p>
+          <blockquote>“Feito com amor, pensado para ti.”</blockquote>
+          <ul class="about-list">
+            <li><b>Sem pressas</b>Uma cliente de cada vez.</li>
+            <li><b>À tua medida</b>Formato, cor e detalhe escolhidos contigo.</li>
+            <li><b>Pagamento fácil</b>MB WAY ou Multibanco no local.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section booking" id="marcar" aria-labelledby="marcarTitulo">
+      <div class="wrap booking-grid">
+        <div class="reveal">
+          <p class="eyebrow">Marcação</p>
+          <h2 class="title" id="marcarTitulo">Marca com <em>calma</em></h2>
+          <p class="lead">Escolhe o serviço, o dia e a hora que te dão mais jeito. Só aparecem as horas livres na minha agenda, e eu confirmo contigo a marcação.</p>
+          <ol class="steps">
+            <li><span><b>Escolhe o serviço</b>O preço e a duração aparecem logo.</span></li>
+            <li><span><b>Indica o dia e a hora</b>Só aparecem as horas que ainda estão livres.</span></li>
+            <li><span><b>Envia o pedido</b>O pedido fica na minha agenda e eu confirmo contigo.</span></li>
+          </ol>
+          <div class="rules">
+            <p>Marcações até 30 dias de antecedência.</p>
+            <p>Para o próprio dia, pede com pelo menos 3 horas de antecedência.</p>
+            <p>Para alterar ou cancelar, avisa com 4 horas ou mais.</p>
+          </div>
+        </div>
+        <div class="card reveal">
+          <form id="bookingForm" novalidate>
+            <div class="field">
+              <label for="service">Serviço</label>
+              <select id="service" name="service" required>
+                <option value="" disabled selected>Escolhe um serviço</option>
+              </select>
+            </div>
+            <p class="summary" id="serviceSummary" aria-live="polite"></p>
+            <div class="field-row">
+              <div class="field">
+                <label for="date">Dia</label>
+                <input id="date" name="date" type="date" required>
+              </div>
+              <div class="field">
+                <label for="time">Hora</label>
+                <select id="time" name="time" required disabled>
+                  <option value="" disabled selected>Escolhe primeiro o dia</option>
+                </select>
+              </div>
+            </div>
+            <p class="hint" id="timeHint" aria-live="polite"></p>
+            <div class="field">
+              <label for="name">Nome</label>
+              <input id="name" name="name" type="text" autocomplete="name" maxlength="60" required placeholder="O teu nome">
+            </div>
+            <div class="field">
+              <label for="phone">Telemóvel</label>
+              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required placeholder="Ex.: 912 345 678">
+            </div>
+            <div class="field">
+              <label for="notes">Observações <span>(opcional)</span></label>
+              <textarea id="notes" name="notes" maxlength="300" placeholder="Ex.: cor, formato, se é a primeira vez ou se queres juntar outro serviço"></textarea>
+            </div>
+            <p class="privacy-note">O nome, o telemóvel e o horário ficam guardados na agenda da Gelsiane, só para gerir esta marcação. <a class="link" href="#privacidade">Privacidade</a></p>
+            <button class="btn btn-wine btn-block" type="submit">Pedir marcação</button>
+            <div class="status" id="formStatus" role="status" aria-live="polite"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="contacto" aria-labelledby="contactoTitulo">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">Contacto</p>
+            <h2 class="title" id="contactoTitulo">Vamos <em>conversar?</em></h2>
+          </div>
+        </div>
+        <div class="contact-grid reveal">
+          <div class="c-card">
+            <h3>Fala comigo</h3>
+            <p>Para dúvidas, marcações ou alterações.</p>
+            <div class="contact-links">
+              <a class="btn" href="https://wa.me/351964292805" target="_blank" rel="noopener noreferrer">WhatsApp · 964 292 805</a>
+              <a class="btn btn-ghost" href="https://www.instagram.com/gelsiane_naildesigner/" target="_blank" rel="noopener noreferrer">Instagram</a>
+            </div>
+          </div>
+          <div class="c-card">
+            <h3>Horário</h3>
+            <table class="hours">
+              <caption class="eyebrow" style="text-align: left">Com marcação</caption>
+              <tbody>
+                <tr><th scope="row">Segunda a sexta</th><td>10:00 - 19:00</td></tr>
+                <tr><th scope="row">Sábado</th><td>10:00 - 14:00</td></tr>
+                <tr><th scope="row">Domingo</th><td>Fechado</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="c-card">
+            <h3>Onde estou</h3>
+            <p>Portalegre, Portugal.</p>
+            <p>A morada exata é enviada ao confirmar a marcação.</p>
+            <p>Pagamento por MB WAY ou Multibanco, no local.</p>
+            <a class="link" href="https://www.google.com/maps/search/?api=1&query=Portalegre%2C%20Portugal" target="_blank" rel="noopener noreferrer">Ver Portalegre no mapa</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="privacy" id="privacidade" aria-labelledby="privacidadeTitulo">
+      <div class="wrap">
+        <h2 id="privacidadeTitulo">Privacidade</h2>
+        <p>Este site não usa cookies de publicidade e não faz registo de visitas. Quando pedes uma marcação, o teu nome, o telemóvel, o serviço, o dia e a hora ficam guardados num servidor protegido, a que só a Gelsiane Nail Designer tem acesso. As observações não são guardadas: só chegam à Gelsiane se as enviares pelo WhatsApp.</p>
+        <p>Esses dados são usados só para confirmar e gerir a tua marcação. Se falares pelo WhatsApp, a conversa fica sujeita às regras de privacidade do próprio WhatsApp. Podes pedir a qualquer momento que os teus dados sejam apagados, pelo número 964 292 805.</p>
+        <p>Os tipos de letra do site são carregados a partir do Google Fonts, o que implica uma ligação aos servidores da Google.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="#inicio" aria-label="Gelsiane Nail Designer, voltar ao início">
+        <b>GELSIANE</b>
+        <small>Nail Designer</small>
+      </a>
+      <nav aria-label="Ligações do rodapé">
+        <a href="#servicos">Serviços</a>
+        <a href="#marcar">Marcar</a>
+        <a href="https://wa.me/351964292805" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <a href="https://www.instagram.com/gelsiane_naildesigner/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <a href="#privacidade">Privacidade</a>
+      </nav>
+      <p class="copy">© <span id="year"></span> Gelsiane Nail Designer · Portalegre, Portugal</p>
+    </div>
+  </footer>
+
+  <div class="mobile-cta" id="mobileCta">
+    <a class="btn btn-block" href="#marcar">Marcar horário</a>
+  </div>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Fotografia ampliada">
+    <img src="" alt="">
+    <div class="lightbox-bar">
+      <span class="lightbox-caption"></span>
+      <button class="btn btn-ghost btn-sm lightbox-close" type="button">Fechar</button>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      'use strict';
+      document.documentElement.classList.add('js');
+
+      var WHATSAPP_NUMBER = '351964292805';
+      var MAX_DAYS_AHEAD = 30;
+      var MIN_NOTICE_MINUTES = 180;
+      var SLOT_STEP_MINUTES = 30;
+      var SERVICES = [
+        { name: 'Fibra', price: 30, duration: 150, note: 'Construção e extensão' },
+        { name: 'Manutenção fibra', price: 28, duration: 120, note: 'Manutenção do alongamento' },
+        { name: 'Banho de gel', price: 25, duration: 120, note: 'Reforço e acabamento' },
+        { name: 'Manutenção banho de gel', price: 25, duration: 105, note: 'Manutenção do banho de gel' },
+        { name: 'Gelinho com blindagem', price: 15, duration: 90, note: 'Cor e proteção' },
+        { name: 'Unha normal', price: 24, duration: 120, note: 'Serviço clássico' },
+        { name: 'Mão ou pé', price: 12, duration: 60, note: 'Valor por serviço' },
+        { name: 'Troca de esmalte', price: 10, duration: 60, note: 'Nova cor' },
+        { name: 'Remoção de unhas', price: 10, duration: 60, note: 'Remoção cuidada' },
+        { name: 'Mudança de formato', price: 10, duration: 45, note: 'Extra ao serviço' },
+        { name: 'Encapsulada (2 unhas)', price: 5, duration: 30, note: 'Desenho por baixo do gel' },
+        { name: 'Repor unha', price: 1, duration: 30, note: 'Valor por unha', unit: 'por unha' }
+      ];
+      // 0 = domingo ... 6 = sábado
+      var OPENING_HOURS = {
+        0: null,
+        1: ['10:00', '19:00'],
+        2: ['10:00', '19:00'],
+        3: ['10:00', '19:00'],
+        4: ['10:00', '19:00'],
+        5: ['10:00', '19:00'],
+        6: ['10:00', '14:00']
+      };
+
+      var priceFormatter = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+      var dateFormatter = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
+
+      function formatPrice(value) { return priceFormatter.format(value); }
+      function formatDuration(minutes) {
+        if (minutes < 60) return minutes + ' min';
+        var h = Math.floor(minutes / 60);
+        var m = minutes % 60;
+        return h + 'h' + (m ? ' ' + m + ' min' : '');
+      }
+      function toISODate(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+      function parseISODate(value) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return null;
+        var parts = value.split('-').map(Number);
+        var d = new Date(parts[0], parts[1] - 1, parts[2]);
+        return d.getMonth() === parts[1] - 1 ? d : null;
+      }
+      function toMinutes(hhmm) {
+        var parts = hhmm.split(':').map(Number);
+        return parts[0] * 60 + parts[1];
+      }
+      function fromMinutes(total) {
+        return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+      }
+      function escapeHTML(text) {
+        var amp = String.fromCharCode(38);
+        var map = { '&': 'amp;', '<': 'lt;', '>': 'gt;', '"': 'quot;', "'": '#39;' };
+        return String(text).replace(/[&<>"']/g, function (c) { return amp + map[c]; });
+      }
+      function capitalize(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
+
+      /* Serviços */
+      var servicesList = document.getElementById('servicesList');
+      var serviceSelect = document.getElementById('service');
+      function renderServices(animate, keepName) {
+        servicesList.innerHTML = SERVICES.map(function (s, i) {
+          return '<li class="svc' + (animate ? ' reveal' : '') + '">' +
+            '<span class="svc-num">' + String(i + 1).padStart(2, '0') + '</span>' +
+            '<div><h3>' + escapeHTML(s.name) + '</h3><p>' + (s.note ? escapeHTML(s.note) + ' · ' : '') + 'cerca de ' + formatDuration(s.duration) + '</p></div>' +
+            '<span class="svc-price">' + formatPrice(s.price) + (s.unit ? '<small>' + escapeHTML(s.unit) + '</small>' : '') + '</span>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-service="' + i + '" aria-label="Marcar ' + escapeHTML(s.name) + '">Marcar</button>' +
+            '</li>';
+        }).join('');
+        while (serviceSelect.options.length > 1) serviceSelect.remove(1);
+        var keep = '';
+        SERVICES.forEach(function (s, i) {
+          serviceSelect.add(new Option(s.name + ' · ' + formatPrice(s.price), String(i)));
+          if (keepName && s.name === keepName) keep = String(i);
+        });
+        serviceSelect.value = keep;
+      }
+      renderServices(true, '');
+
+      /* Formulário de marcação */
+      var form = document.getElementById('bookingForm');
+      var dateInput = document.getElementById('date');
+      var timeSelect = document.getElementById('time');
+      var timeHint = document.getElementById('timeHint');
+      var nameInput = document.getElementById('name');
+      var notesInput = document.getElementById('notes');
+      var phoneInput = document.getElementById('phone');
+      var submitButton = form.querySelector('button[type="submit"]');
+      var serviceSummary = document.getElementById('serviceSummary');
+      var formStatus = document.getElementById('formStatus');
+
+      function setDateLimits() {
+        var today = new Date();
+        var max = new Date();
+        max.setDate(max.getDate() + MAX_DAYS_AHEAD);
+        dateInput.min = toISODate(today);
+        dateInput.max = toISODate(max);
+      }
+      function selectedService() {
+        var index = serviceSelect.value === '' ? -1 : Number(serviceSelect.value);
+        return SERVICES[index] || null;
+      }
+      function setHint(text, warning) {
+        timeHint.textContent = text || '';
+        timeHint.classList.toggle('warning', Boolean(warning));
+      }
+      function resetTimes(placeholder) {
+        timeSelect.innerHTML = '';
+        var opt = new Option(placeholder, '');
+        opt.disabled = true;
+        opt.selected = true;
+        timeSelect.add(opt);
+      }
+      /* Agenda: serviços, horário, folgas e horas ocupadas vêm do mesmo servidor do painel */
+      var agenda = { hours: null, exceptions: {}, blocks: [], bookings: [] };
+      function isClock(value) {
+        return typeof value === 'string' && /^\d{2}:\d{2}$/.test(value);
+      }
+      function validRange(range) {
+        return Array.isArray(range) && isClock(range[0]) && isClock(range[1]) ? range : null;
+      }
+      function hoursFor(iso, date) {
+        if (Object.prototype.hasOwnProperty.call(agenda.exceptions, iso)) return validRange(agenda.exceptions[iso]);
+        var week = agenda.hours || OPENING_HOURS;
+        return validRange(week[date.getDay()]);
+      }
+      function isFree(iso, start, end) {
+        var blocked = agenda.blocks.some(function (b) {
+          if (!b || b.date !== iso) return false;
+          if (!b.start) return true;
+          return isClock(b.start) && isClock(b.end) && start < toMinutes(b.end) && end > toMinutes(b.start);
+        });
+        if (blocked) return false;
+        return !agenda.bookings.some(function (b) {
+          if (!b || b.date !== iso || !isClock(b.time)) return false;
+          if (String(b.status || '').toLowerCase() === 'cancelada') return false;
+          var begin = toMinutes(b.time);
+          var length = Number(b.duration) > 0 ? Number(b.duration) : 60;
+          return start < begin + length && end > begin;
+        });
+      }
+      function normalizeService(raw) {
+        var item = Array.isArray(raw)
+          ? { name: raw[0], price: raw[1], duration: raw[2] }
+          : raw && typeof raw === 'object' ? raw : null;
+        if (!item || typeof item.name !== 'string' || !item.name.trim()) return null;
+        var price = item.price === null || item.price === '' ? NaN : Number(item.price);
+        var duration = Math.round(Number(item.duration));
+        if (!isFinite(price) || !(duration >= 5 && duration <= 720)) return null;
+        var local = SERVICES.filter(function (s) { return s.name === item.name.trim(); })[0];
+        return {
+          name: item.name,
+          price: price,
+          duration: duration,
+          note: typeof item.note === 'string' && item.note.trim() ? item.note : (local ? local.note : ''),
+          unit: local && local.unit ? local.unit : ''
+        };
+      }
+      function loadAgenda() {
+        return fetch('/api/state', { headers: { Accept: 'application/json' }, cache: 'no-store' })
+          .then(function (response) {
+            if (!response.ok) throw new Error('Agenda indisponível (' + response.status + ')');
+            return response.json();
+          })
+          .then(function (data) {
+            var settings = data && data.settings && typeof data.settings === 'object' ? data.settings : {};
+            agenda.hours = settings.hours && typeof settings.hours === 'object' ? settings.hours : null;
+            agenda.exceptions = settings.exceptions && typeof settings.exceptions === 'object' && !Array.isArray(settings.exceptions) ? settings.exceptions : {};
+            agenda.blocks = Array.isArray(settings.blocks) ? settings.blocks : [];
+            agenda.bookings = data && Array.isArray(data.bookings) ? data.bookings : [];
+            if (Array.isArray(settings.services)) {
+              var list = settings.services.map(normalizeService).filter(Boolean);
+              if (list.length) {
+                var current = selectedService();
+                SERVICES = list;
+                renderServices(false, current ? current.name : '');
+              }
+            }
+            updateServiceSummary();
+            updateTimes();
+          })
+          .catch(function () {
+            /* Sem servidor (por exemplo, ficheiro aberto no computador): fica o horário fixo e o envio passa para o WhatsApp. */
+          });
+      }
+      function whatsappLink(service, date, time, name, notes, booked) {
+        var lines = [
+          booked ? 'Olá Gelsiane! Acabei de pedir uma marcação pelo site.' : 'Olá Gelsiane! Gostava de fazer uma marcação.',
+          '',
+          'Serviço: ' + service.name + ' (' + formatPrice(service.price) + (service.unit ? ' ' + service.unit : '') + ')',
+          'Dia: ' + capitalize(dateFormatter.format(date)),
+          'Hora: ' + time,
+          'Nome: ' + name
+        ];
+        if (notes) lines.push('Observações: ' + notes);
+        lines.push('', 'Fico a aguardar a confirmação. Obrigada!');
+        return 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(lines.join('\n'));
+      }
+
+      function updateServiceSummary() {
+        var s = selectedService();
+        serviceSummary.textContent = s
+          ? s.name + ': ' + formatPrice(s.price) + (s.unit ? ' ' + s.unit : '') + ', cerca de ' + formatDuration(s.duration) + '.'
+          : '';
+      }
+      function updateTimes() {
+        setDateLimits();
+        var previous = timeSelect.value;
+        var value = dateInput.value;
+        if (!value) {
+          resetTimes('Escolhe primeiro o dia');
+          timeSelect.disabled = true;
+          setHint('');
+          return;
+        }
+        var date = parseISODate(value);
+        if (!date || value < dateInput.min || value > dateInput.max) {
+          resetTimes('Data indisponível');
+          timeSelect.disabled = true;
+          setHint('Podes marcar a partir de hoje e até ' + MAX_DAYS_AHEAD + ' dias depois.', true);
+          return;
+        }
+        var hours = hoursFor(value, date);
+        if (!hours) {
+          resetTimes('Fechado');
+          timeSelect.disabled = true;
+          setHint('Neste dia não há atendimento. Escolhe outro dia.', true);
+          return;
+        }
+        var service = selectedService();
+        var duration = service ? service.duration : 60;
+        var open = toMinutes(hours[0]);
+        var close = toMinutes(hours[1]);
+        var earliest = open;
+        if (value === toISODate(new Date())) {
+          var now = new Date();
+          earliest = Math.max(open, now.getHours() * 60 + now.getMinutes() + MIN_NOTICE_MINUTES);
+        }
+        var slots = [];
+        for (var t = open; t + duration <= close; t += SLOT_STEP_MINUTES) {
+          if (t >= earliest && isFree(value, t, t + duration)) slots.push(fromMinutes(t));
+        }
+        if (!slots.length) {
+          resetTimes('Sem horas possíveis');
+          timeSelect.disabled = true;
+          setHint('Neste dia já não há horas livres para este serviço. Experimenta outro dia.', true);
+          return;
+        }
+        resetTimes('Escolhe uma hora');
+        slots.forEach(function (slot) {
+          timeSelect.add(new Option(slot, slot, false, slot === previous));
+        });
+        timeSelect.disabled = false;
+        var dayName = dateFormatter.format(date).split(',')[0];
+        setHint('Atendimento à ' + dayName + ' das ' + hours[0] + ' às ' + hours[1] + '. Só aparecem as horas livres.');
+      }
+      function showStatus(type, html) {
+        formStatus.className = 'status ' + type;
+        formStatus.innerHTML = html;
+      }
+
+      serviceSelect.addEventListener('change', function () {
+        updateServiceSummary();
+        updateTimes();
+      });
+      dateInput.addEventListener('change', updateTimes);
+      dateInput.addEventListener('input', updateTimes);
+
+      servicesList.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-service]');
+        if (!button) return;
+        serviceSelect.value = button.getAttribute('data-service');
+        serviceSelect.dispatchEvent(new Event('change'));
+        document.getElementById('marcar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(function () { serviceSelect.focus({ preventScroll: true }); }, 400);
+      });
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        formStatus.className = 'status';
+        formStatus.innerHTML = '';
+
+        var service = selectedService();
+        if (!service) {
+          showStatus('error', 'Escolhe o serviço que queres marcar.');
+          serviceSelect.focus();
+          return;
+        }
+        updateTimes();
+        var date = parseISODate(dateInput.value);
+        if (!date || timeSelect.disabled) {
+          showStatus('error', 'Escolhe um dia disponível.');
+          dateInput.focus();
+          return;
+        }
+        if (!timeSelect.value) {
+          showStatus('error', 'Escolhe a hora que preferes.');
+          timeSelect.focus();
+          return;
+        }
+        var name = nameInput.value.trim();
+        if (name.length < 2) {
+          showStatus('error', 'Escreve o teu nome.');
+          nameInput.focus();
+          return;
+        }
+
+        var phone = phoneInput.value.trim();
+        if (!/^[+\d][\d\s().-]{5,24}$/.test(phone)) {
+          showStatus('error', 'Escreve um número de telemóvel válido.');
+          phoneInput.focus();
+          return;
+        }
+        if (form.dataset.sending === '1') return;
+
+        var isoDate = dateInput.value;
+        var time = timeSelect.value;
+        var notes = notesInput.value.trim();
+        var fallbackUrl = whatsappLink(service, date, time, name, notes, false);
+        form.dataset.sending = '1';
+        if (submitButton) submitButton.disabled = true;
+        showStatus('', 'A enviar o pedido…');
+
+        fetch('/api/bookings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: name,
+            phone: phone,
+            service: service.name,
+            price: service.price,
+            duration: service.duration,
+            date: isoDate,
+            time: time
+          })
+        })
+          .then(function (response) {
+            return response.json().catch(function () { return {}; }).then(function (data) {
+              if (response.ok && data && data.booking) return data.booking;
+              var err = new Error(data && data.error ? data.error : 'Não foi possível enviar o pedido. Tenta outra vez daqui a pouco.');
+              err.status = response.status;
+              throw err;
+            });
+          })
+          .then(function () {
+            agenda.bookings.push({ date: isoDate, time: time, duration: service.duration, status: 'Pendente' });
+            var html = 'Pedido enviado: ' + escapeHTML(service.name) + ', ' + escapeHTML(dateFormatter.format(date)) + ' às ' + escapeHTML(time) + '. Fica a aguardar a confirmação da Gelsiane.';
+            if (notes) {
+              html += ' As observações não ficam na agenda. <a class="link" href="' + escapeHTML(whatsappLink(service, date, time, name, notes, true)) + '" target="_blank" rel="noopener noreferrer">Envia-as pelo WhatsApp</a>.';
+            }
+            form.reset();
+            updateServiceSummary();
+            updateTimes();
+            showStatus('ok', html);
+          })
+          .catch(function (err) {
+            var status = err && err.status;
+            if (status === 409) {
+              showStatus('error', escapeHTML(err.message));
+              loadAgenda();
+              return;
+            }
+            if (status && status < 500 && status !== 404) {
+              showStatus('error', escapeHTML(err.message));
+              return;
+            }
+            showStatus('error', 'Não foi possível ligar à agenda agora. Podes <a class="link" href="' + escapeHTML(fallbackUrl) + '" target="_blank" rel="noopener noreferrer">enviar o pedido pelo WhatsApp</a>.');
+          })
+          .finally(function () {
+            form.dataset.sending = '';
+            if (submitButton) submitButton.disabled = false;
+          });
+      });
+
+      setDateLimits();
+      loadAgenda();
+
+      /* Menu */
+      var header = document.getElementById('header');
+      var menuToggle = document.getElementById('menuToggle');
+      var nav = document.getElementById('mainNav');
+      function setMenu(open) {
+        nav.classList.toggle('open', open);
+        menuToggle.setAttribute('aria-expanded', String(open));
+        menuToggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+      }
+      menuToggle.addEventListener('click', function () {
+        setMenu(menuToggle.getAttribute('aria-expanded') !== 'true');
+      });
+      nav.addEventListener('click', function (event) {
+        if (event.target.closest('a')) setMenu(false);
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && nav.classList.contains('open')) {
+          setMenu(false);
+          menuToggle.focus();
+        }
+      });
+      /* Menu discreto da área da Gelsiane */
+    var adminToggle = document.getElementById('adminToggle');
+    var adminDropdown = document.getElementById('adminDropdown');
+    function setAdminMenu(open) {
+      adminDropdown.hidden = !open;
+      adminToggle.setAttribute('aria-expanded', String(open));
+    }
+    if (adminToggle && adminDropdown) {
+      adminToggle.addEventListener('click', function (event) {
+        event.stopPropagation();
+        setAdminMenu(adminDropdown.hidden);
+      });
+      document.addEventListener('click', function (event) {
+        if (!adminDropdown.hidden && !event.target.closest('.admin-menu')) setAdminMenu(false);
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !adminDropdown.hidden) {
+          setAdminMenu(false);
+          adminToggle.focus();
+        }
+      });
+    }
+
+    function onScroll() { header.classList.toggle('scrolled', window.scrollY > 20); }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      /* Galeria */
+      var lightbox = document.getElementById('lightbox');
+      var lightboxImg = lightbox.querySelector('img');
+      var lightboxCaption = lightbox.querySelector('.lightbox-caption');
+      document.getElementById('gallery').addEventListener('click', function (event) {
+        var item = event.target.closest('.g-item');
+        if (!item) return;
+        var label = item.getAttribute('data-label') || '';
+        lightboxImg.src = item.getAttribute('data-src') || '';
+        lightboxImg.alt = label;
+        lightboxCaption.textContent = label;
+        if (typeof lightbox.showModal === 'function') {
+          lightbox.showModal();
+        } else {
+          window.open(lightboxImg.src, '_blank', 'noopener');
+        }
+      });
+      lightbox.querySelector('.lightbox-close').addEventListener('click', function () { lightbox.close(); });
+      lightbox.addEventListener('click', function (event) {
+        if (event.target === lightbox) lightbox.close();
+      });
+
+      /* Animações e botão fixo no telemóvel */
+      var reveals = document.querySelectorAll('.reveal');
+      var mobileCta = document.getElementById('mobileCta');
+      if ('IntersectionObserver' in window) {
+        var revealObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-in');
+              revealObserver.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+        reveals.forEach(function (el) { revealObserver.observe(el); });
+
+        var heroVisible = true;
+        var bookingVisible = false;
+        var ctaObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.target.id === 'inicio') heroVisible = entry.isIntersecting;
+            if (entry.target.id === 'marcar') bookingVisible = entry.isIntersecting;
+          });
+          mobileCta.classList.toggle('show', !heroVisible && !bookingVisible);
+        });
+        ctaObserver.observe(document.getElementById('inicio'));
+        ctaObserver.observe(document.getElementById('marcar'));
+      } else {
+        reveals.forEach(function (el) { el.classList.add('is-in'); });
+      }
+
+      document.getElementById('year').textContent = String(new Date().getFullYear());
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Cópias locais e ferramentas. O que vai para o ar é a pasta publicar/.
+node_modules/
+.wrangler/
+copias/
+gelsiane-site/fotos-whatsapp/
+
+# Segredos. A palavra-passe da área fica só na Cloudflare, em ADMIN_PASSWORD.
+.dev.vars
+.env
+.env.*
+*.pem
