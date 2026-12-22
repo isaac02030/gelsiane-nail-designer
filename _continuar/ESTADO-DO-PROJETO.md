@@ -1,6 +1,6 @@
 # Site da Gelsiane Nail Designer: onde paramos
 
-Última atualização: 2026-12-06
+Última atualização: 2026-12-22
 
 ## O projeto
 
@@ -16,7 +16,8 @@
 - A raiz pode ter cópias antigas de alguns arquivos (por exemplo `assets/`, `admin/`). As mudanças de 2026-12-06 foram feitas só em `publicar/`.
 - Painel:
   - `publicar/admin/index.html` carrega os CSS e JS com `?v=` no final do nome.
-  - `publicar/admin/sw.js` guarda cópias do painel no celular. O nome da cache está em `CACHE` (hoje `gelsiane-admin-v8`).
+  - `publicar/admin/sw.js` guarda cópias do painel no celular. O nome da cache está em `CACHE` (hoje `gelsiane-admin-v9`).
+  - `publicar/assets/admin-hoje.js` tem o ecrã «Hoje», a linha do tempo da agenda e o menu de baixo. É carregado antes do `admin.js`.
   - `publicar/assets/admin.js` é o painel principal (código compactado em poucas linhas).
   - `publicar/assets/admin-clientes.js` e `publicar/assets/admin-clientes.css` têm a ficha da cliente e a tabela "Adicionar clientes".
   - `publicar/assets/admin-novo.css` e `publicar/assets/style.css` são os estilos.
@@ -37,6 +38,17 @@
 - Botão "+ Adicionar clientes": tabela para lançar várias marcações de uma vez, com validação e aviso de horários sobrepostos.
 - `normalizePhone` agora aceita números com `+` ou `00`, além dos portugueses.
 - Publicado: deploy `88a3710b` em Production. A versão anterior, `0d0c8289`, continua no Cloudflare para voltar atrás se for preciso.
+
+## Feito em 2026-12-22 (no ramo `claude/gifted-babbage-e5i41q`, ainda não publicado)
+
+- Privacidade: o link da cliente (`/api/booking`) só devolve serviço, preço, duração, dia, hora e estado. Antes levava também as notas da Gelsiane e o valor pago.
+- O servidor aplica as regras do site: 3 horas de antecedência (com 15 minutos de folga para quem demora a preencher) e 30 dias no máximo.
+- Agenda: a altura de cada marcação é a duração real, as canceladas não aparecem e marcações cruzadas ficam lado a lado.
+- Marcações: começa em hoje; as anteriores ficam no fim.
+- Ecrã «Hoje»: pedidos por confirmar, agenda do dia com horas livres e lembretes de amanhã pelo WhatsApp. O campo `remindedFor` guarda para que dia e hora o lembrete foi aberto.
+- Menu de baixo com nomes no telemóvel. Preços com cêntimos deixam de ser arredondados.
+- Testes: `node --test testar/*.mjs`.
+- Próximas etapas do conselho: Caixa; Clientes com aviso de manutenção; orçamento por foto pelo WhatsApp. O conselho está em `.claude/skills/conselho-gelsiane`.
 
 ## Como publicar (Windows/PowerShell)
 

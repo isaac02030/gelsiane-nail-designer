@@ -46,11 +46,7 @@
     return status;
   }
 
-  function statusClass(status) {
-    if (status === 'Confirmada' || status === 'Concluída') return 'confirmed';
-    if (String(status).toLowerCase() === 'cancelada' || status === 'Faltou') return 'cancelled';
-    return '';
-  }
+  const statusClass = (status) => statusTone({ status });
 
   function samePhone(a, b) {
     const da = String(a || '').replace(/\D/g, '');
@@ -648,6 +644,16 @@
     if (target.closest('[data-bulk-add]')) {
       e.preventDefault();
       openBulk();
+      return;
+    }
+    const reminder = target.closest('[data-lembrar]');
+    if (reminder) {
+      const b = findBooking(reminder.dataset.lembrar);
+      if (!b) return;
+      openWa(b, templateText('lembrete', b));
+      b.remindedFor = reminderKey(b);
+      refreshViews();
+      toast('WhatsApp aberto com o lembrete. Revê e toca em Enviar.');
       return;
     }
     const fichaButton = target.closest('[data-ficha]');

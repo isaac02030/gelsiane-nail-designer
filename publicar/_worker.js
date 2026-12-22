@@ -8,7 +8,10 @@ const MAX_SETTING_CHARS = 900000;
 const MAX_BODY_CHARS = 4000000;
 const MAX_BOOKINGS_PER_SAVE = 5000;
 const CANCEL_LIMIT_MINUTES = 240;
-const SAME_DAY_NOTICE_MINUTES = 120;
+// O site só mostra horas a 3 horas ou mais. O servidor dá 15 minutos de folga,
+// para quem escolheu a hora a tempo e demorou a preencher o pedido.
+const SAME_DAY_NOTICE_MINUTES = 165;
+const MAX_DAYS_AHEAD = 30;
 const TOKEN_RE = /^[a-f0-9]{16,64}$/;
 // Utilizador fixo. ADMIN_PASSWORD é a palavra-passe em texto, não um hash.
 // O cliente manda Authorization: Bearer admingel:<palavra-passe>.
@@ -372,7 +375,7 @@ async function getBooking(env, url) {
   if (!TOKEN_RE.test(token)) return json({ error: 'Link inválido.' }, 404);
   const row = await env.DB.prepare('SELECT * FROM bookings WHERE token = ?1').bind(token).first();
   if (!row) return json({ error: 'Marcação não encontrada.' }, 404);
-  return json({ booking: fullBooking(row) });
+  return json({ booking: linkBooking(row) });
 }
 
 async function cancelBooking(request, env) {
@@ -381,7 +384,7 @@ async function cancelBooking(request, env) {
   if (!TOKEN_RE.test(token)) return json({ error: 'Link inválido.' }, 404);
   const row = await env.DB.prepare('SELECT * FROM bookings WHERE token = ?1').bind(token).first();
   if (!row) return json({ error: 'Marcação não encontrada.' }, 404);
-  if (String(row.status).toLowerCase() === 'cancelada') return json({ booking: fullBooking(row) });
+  if (String(row.status).toLowerCase() === 'cancelada') return json({ booking: linkBooking(row) });
   if (minutesUntil(row.date, row.time) < CANCEL_LIMIT_MINUTES) {
     return json({ error: 'Faltam menos de 4 horas. Fala diretamente com a Gelsiane pelo WhatsApp.' }, 409);
   }
@@ -398,7 +401,7 @@ async function cancelBooking(request, env) {
     createdAt: new Date().toISOString(),
     read: false,
   });
-  return json({ booking: { ...fullBooking(row), status: 'cancelada' } });
+  return json({ booking: { ...linkBooking(row), status: 'cancelada' } });
 }
 
 async function addNotification(db, note) {
@@ -424,6 +427,9 @@ function dayLabel(date) {
 function scheduleProblem(date, start, end, settings) {
   const today = lisbonNow();
   if (date < today.date) return 'Esta data já passou.';
+  const lastDay = new Date(`${today.date}T12:00:00Z`);
+  lastDay.setUTCDate(lastDay.getUTCDate() + MAX_DAYS_AHEAD);
+  if (date > lastDay.toISOString().slice(0, 10)) return `Só é possível marcar até ${MAX_DAYS_AHEAD} dias de antecedência.`;
   if (date === today.date && start < today.minutes + SAME_DAY_NOTICE_MINUTES) {
     return 'Para hoje, escolhe um horário com mais antecedência.';
   }
@@ -784,6 +790,21 @@ function fullBooking(row) {
     time: row.time,
     status: row.status,
     updatedAt: row.updated_at,
+  };
+}
+
+// O que a cliente recebe pelo link de gestão. Só estes campos: as notas da Gelsiane,
+// os pagamentos e qualquer campo novo guardado em data nunca saem por aqui.
+function linkBooking(row) {
+  return {
+    id: row.id,
+    manageToken: row.token || undefined,
+    service: row.service,
+    price: row.price,
+    duration: row.duration,
+    date: row.date,
+    time: row.time,
+    status: row.status,
   };
 }
 
