@@ -11,7 +11,7 @@ const SHELL = [
   './icons/icon-512.png',
   '../assets/style.css',
   '../assets/admin-novo.css?v=20261222-1',
-  '../assets/admin-clientes.css?v=20261206',
+  '../assets/admin-clientes.css?v=20261222-1',
   '../assets/duracao.js?v=20261210-7',
   '../assets/admin-hoje.js?v=20261222-1',
   '../assets/admin.js?v=20261222-1',

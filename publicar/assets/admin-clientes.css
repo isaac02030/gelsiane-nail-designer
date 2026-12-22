@@ -48,15 +48,10 @@
   font-size: 15px;
   font-weight: 600;
 }
-.client-done {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 14px;
-  align-items: end;
-  margin-top: 14px;
-}
-.client-done[hidden] { display: none; }
-.client-done .button { grid-column: 1 / -1; }
+.client-done { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.client-done .field input { font-size: 18px; }
+.client-pay { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.client-pay .button { min-height: 52px; padding: 0 6px; font-size: 14px; letter-spacing: 0; text-transform: none; }
 
 .client-dialog .field textarea {
   width: 100%;
@@ -136,8 +131,6 @@
 }
 
 @media (max-width: 640px) {
-  .client-facts,
-  .client-done { grid-template-columns: 1fr; }
   .bulk-table { min-width: 0; }
   .bulk-table thead { display: none; }
   .bulk-table,
@@ -159,6 +152,16 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
-  .bulk-remove-cell { position: absolute; top: 4px; right: 4px; width: auto; padding: 0; }
+  .bulk-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
+  .bulk-table td:nth-child(-n + 3),
+  .bulk-table td:nth-child(6) { grid-column: 1 / -1; }
+  .bulk-table input,
+  .bulk-table select { min-height: 48px; font-size: 16px; }
+  .bulk-table td[data-label]::before { font-size: 13px; letter-spacing: 0; text-transform: none; }
+  .bulk-table .bulk-remove-cell { position: absolute; top: 0; right: 0; width: auto; padding: 0; }
+  .bulk-table tr:only-child { padding: 0; border: 0; }
+  .bulk-table tr:only-child .bulk-remove-cell { display: none; }
+  .bulk-help { display: none; }
+  .bulk-dialog .dialog-actions [data-bulk-close] { display: none; }
   .bulk-dialog .dialog-actions .button { flex: 1 1 100%; }
 }

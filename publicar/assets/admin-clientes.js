@@ -206,16 +206,22 @@
     const today = iso(new Date());
     const cancelled = isCancelled(b);
     const finished = b.status === 'Concluída' || b.status === 'Faltou';
-    const started = b.date <= today;
+    // Só dá para concluir a partir de 30 minutos antes da hora marcada.
+    const clockNow = new Date();
+    const started = b.date < today || (b.date === today && toMin(b.time) <= clockNow.getHours() * 60 + clockNow.getMinutes() + 30);
     const end = toMin(b.time) + (Number(b.duration) || 60);
     const phone = String(b.phone || '');
     const telHref = esc(phone.replace(/[^\d+]/g, ''));
     const missed = list().filter((x) => x !== b && x.status === 'Faltou' && samePhone(x.phone, b.phone)).length;
 
+    const canFinish = !cancelled && !finished && started;
+    const price = Number(b.price);
+    const paidDefault = Number.isFinite(price) && b.price !== null && b.price !== '' ? price : '';
+
     const actions = [];
     if (b.status === 'Pendente') actions.push(actionButton('confirm', 'Confirmar + WhatsApp', true));
-    if (!cancelled && !finished && started) {
-      actions.push(actionButton('done', 'Concluída'), actionButton('noshow', 'Faltou'));
+    if (canFinish) {
+      actions.push(actionButton('noshow', 'Faltou'));
     }
     if (!cancelled && !finished) {
       actions.push(actionButton('edit', 'Alterar horário'), actionButton('cancel', 'Cancelar + WhatsApp'));
@@ -246,7 +252,19 @@
       </div>
       <dl class="client-facts">${facts.join('')}</dl>
       ${missed ? `<p class="client-warning">Esta cliente já faltou ${missed === 1 ? '1 vez' : `${missed} vezes`}.</p>` : ''}
-      <div class="client-contact">${contact}</div>
+      <section class="client-block">
+        <h3>Marcação</h3>
+        ${canFinish ? `<div class="client-done">
+          <div class="field">
+            <label for="clientPaid">Valor recebido (€)</label>
+            <input id="clientPaid" type="number" min="0" max="10000" step="0.5" inputmode="decimal" value="${paidDefault}">
+          </div>
+          <p class="step-help" id="payHelp">Toca na forma de pagamento para concluir:</p>
+          <div class="client-pay" role="group" aria-labelledby="payHelp">${PAYMENTS.map((p) => `<button type="button" class="button" data-ficha-act="done-save" data-pay="${p}">${p}</button>`).join('')}</div>
+        </div>` : ''}
+        ${actions.length ? `<div class="client-actions">${actions.join('')}</div>` : '<p class="step-help">Esta marcação foi cancelada. A hora já está livre no site.</p>'}
+      </section>
+      <div class="client-contact client-block">${contact}</div>
       <section class="client-block">
         <h3>Mensagem pronta</h3>
         <div class="field">
@@ -258,21 +276,6 @@
           <textarea id="clientMessage" rows="6"></textarea>
         </div>
         <button type="button" class="button" data-ficha-send ${phone ? '' : 'disabled'}>Abrir no WhatsApp →</button>
-      </section>
-      <section class="client-block">
-        <h3>Marcação</h3>
-        ${actions.length ? `<div class="client-actions">${actions.join('')}</div>` : '<p class="step-help">Esta marcação foi cancelada. A hora já está livre no site.</p>'}
-        <div class="client-done" id="clientDone" hidden>
-          <div class="field">
-            <label for="clientPaid">Valor recebido (€)</label>
-            <input id="clientPaid" type="number" min="0" max="10000" step="0.5" inputmode="decimal">
-          </div>
-          <div class="field">
-            <label for="clientPayment">Forma de pagamento</label>
-            <select id="clientPayment">${PAYMENTS.map((p) => `<option value="${p}">${p}</option>`).join('')}</select>
-          </div>
-          <button type="button" class="button" data-ficha-act="done-save">Guardar como concluída</button>
-        </div>
       </section>
       <section class="client-block">
         <h3>Notas sobre a cliente</h3>
@@ -321,7 +324,7 @@
       return;
     }
     const act = target.closest('[data-ficha-act]');
-    if (act) runAction(act.dataset.fichaAct);
+    if (act) runAction(act.dataset.fichaAct, act.dataset.pay);
   }
 
   function sendMessage() {
@@ -347,7 +350,7 @@
     toast('Notas guardadas.');
   }
 
-  function runAction(action) {
+  function runAction(action, method) {
     const dialog = ensureFicha();
     const b = findBooking(fichaId);
     if (!b) return;
@@ -380,20 +383,9 @@
       return;
     }
 
-    if (action === 'done') {
-      const form = dialog.querySelector('#clientDone');
-      const paid = dialog.querySelector('#clientPaid');
-      form.hidden = false;
-      const price = Number(b.price);
-      paid.value = Number.isFinite(price) && b.price !== null && b.price !== '' ? String(price) : '';
-      paid.focus();
-      return;
-    }
-
     if (action === 'done-save') {
       const raw = dialog.querySelector('#clientPaid').value.trim().replace(',', '.');
       const amount = Number(raw);
-      const method = dialog.querySelector('#clientPayment').value;
       if (!raw || !Number.isFinite(amount) || amount < 0 || amount > 10000) {
         showFichaError('Indica o valor recebido (por exemplo, 30).');
         return;
@@ -408,7 +400,8 @@
       b.completedAt = new Date().toISOString();
       refreshViews();
       renderFicha();
-      toast('Marcação concluída. Se quiseres, envia o agradecimento.');
+      toast(`Concluída: ${money(b.paidAmount)} em ${method}.`);
+      dialog.scrollTo(0, 0);
       return;
     }
 
@@ -447,18 +440,18 @@
           <div><div class="eyebrow">Marcações</div><h2 id="bulkDialogTitle">Adicionar clientes</h2></div>
           <button type="button" class="dialog-x" data-bulk-close aria-label="Fechar">×</button>
         </div>
-        <p class="step-help">Uma cliente por linha. A duração e o preço vêm do serviço escolhido. As linhas vazias são ignoradas.</p>
+        <p class="step-help bulk-help">Uma cliente por linha. A duração e o preço vêm do serviço escolhido. As linhas vazias são ignoradas.</p>
         <div class="bulk-table-wrap">
           <table class="bulk-table">
             <thead><tr><th>Nome</th><th>Telemóvel</th><th>Serviço</th><th>Dia</th><th>Hora</th><th>Estado</th><th><span class="visually-hidden">Remover</span></th></tr></thead>
             <tbody id="bulkRows"></tbody>
           </table>
         </div>
-        <button type="button" class="small-action bulk-add-row" data-bulk-add-row>+ Mais uma linha</button>
+        <button type="button" class="small-action bulk-add-row" data-bulk-add-row>+ Mais uma cliente</button>
         <div id="bulkError" class="form-message bulk-error" aria-live="polite"></div>
         <div class="dialog-actions">
           <button type="button" class="button button-outline" data-bulk-close>Voltar</button>
-          <button type="submit" class="button">Guardar marcações →</button>
+          <button type="submit" class="button">Guardar</button>
         </div>
       </form>`;
     document.body.appendChild(dialog);
@@ -497,7 +490,10 @@
     const dialog = ensureBulk();
     dialog.querySelector('#bulkRows').innerHTML = '';
     dialog.querySelector('#bulkError').textContent = '';
-    for (let i = 0; i < 3; i++) addBulkRow();
+    // No telemóvel é quase sempre uma cliente de cada vez.
+    const phone = window.matchMedia('(max-width:640px)').matches;
+    dialog.querySelector('#bulkDialogTitle').textContent = phone ? 'Nova marcação' : 'Adicionar clientes';
+    for (let i = 0; i < (phone ? 1 : 3); i++) addBulkRow();
     dialog.showModal();
     dialog.querySelector('[name="name"]').focus();
   }

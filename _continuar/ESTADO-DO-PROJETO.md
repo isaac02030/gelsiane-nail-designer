@@ -46,6 +46,7 @@
 - Agenda: a altura de cada marcação é a duração real, as canceladas não aparecem e marcações cruzadas ficam lado a lado.
 - Marcações: começa em hoje; as anteriores ficam no fim.
 - Ecrã «Hoje»: pedidos por confirmar, agenda do dia com horas livres e lembretes de amanhã pelo WhatsApp. O campo `remindedFor` guarda para que dia e hora o lembrete foi aberto.
+- Telemóvel primeiro (a Gelsiane usa o painel sobretudo no telemóvel): testar sempre a 320, 360, 390 e 430 px, com alvos de 44 px ou mais. Janelas em ecrã inteiro, conclusão com um toque na forma de pagamento, uma marcação nova de cada vez.
 - Menu de baixo com nomes no telemóvel. Preços com cêntimos deixam de ser arredondados.
 - Testes: `node --test testar/*.mjs`.
 - Próximas etapas do conselho: Caixa; Clientes com aviso de manutenção; orçamento por foto pelo WhatsApp. O conselho está em `.claude/skills/conselho-gelsiane`.

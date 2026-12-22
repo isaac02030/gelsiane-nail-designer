@@ -656,3 +656,47 @@ button.hoje-info { flex: 1; min-height: 48px; padding: 0; border: 0; background:
   .admin-bottom svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   #openMore svg { stroke-width: 3; }
 }
+
+/* ---------- Telemóvel primeiro: menos texto, alvos para o dedo ---------- */
+@media (max-width: 640px) {
+  /* O nome da página já está na barra de cima. */
+  .admin-page-heading .eyebrow, .admin-page-heading h1, .hoje-topo h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .admin-page-heading { margin-bottom: 14px; }
+  .admin-page-heading .demo-chip, #view-marcacoes .admin-page-heading p, #view-marcacoes .admin-note, .week-list { display: none; }
+  .heading-actions, .heading-actions .button { width: 100%; }
+  .admin-top { position: sticky; top: 0; z-index: 20; }
+  .admin-top-title { font-size: 24px; }
+  .hoje-topo { align-items: center; margin-bottom: 16px; }
+  .hoje-topo p { margin: 0; color: var(--gn-text); font-size: 15px; }
+
+  /* A linha inteira abre a ficha; só «Confirmar» fica à vista. */
+  .booking-row { position: relative; grid-template-columns: 52px minmax(0, 1fr) auto; }
+  .booking-row .row-actions { display: contents; }
+  .booking-row .row-actions > .small-action { display: none; }
+  .booking-row .row-actions > .small-action[data-ficha] { display: block; position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; color: transparent; }
+  .booking-row .row-actions > .small-action[data-action="confirm"] { display: flex; position: relative; z-index: 1; grid-column: 1 / -1; justify-content: center; min-height: 48px; border-color: var(--gold); background: var(--gold); color: var(--gn-bg); font-weight: 600; }
+
+  /* Janelas em ecrã inteiro. */
+  dialog.edit-booking-dialog { width: 100%; max-width: none; height: 100dvh; max-height: none; overflow-y: auto; margin: 0; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); border: 0; box-sizing: border-box; overscroll-behavior: contain; }
+  .dialog-x { width: 48px; height: 48px; font-size: 26px; }
+  .client-dialog > .admin-panel-head, .bulk-dialog .admin-panel-head { position: sticky; top: -16px; z-index: 2; flex-wrap: nowrap; margin: -16px -16px 12px; padding: 12px 8px 12px 16px; background: var(--gn-panel); border-bottom: 1px solid var(--line); }
+  .client-facts dt { font-size: 12px; letter-spacing: 0; text-transform: none; }
+  .client-facts dd { font-size: 15px; }
+  .client-actions .small-action { flex: 1 1 40%; min-height: 48px; }
+  .edit-booking-dialog .field input, .edit-booking-dialog .field select { min-height: 48px; }
+  .edit-booking-dialog .button { min-height: 50px; font-size: 14px; letter-spacing: 0.02em; text-transform: none; }
+  .edit-booking-dialog .field label { font-size: 13px; letter-spacing: 0; }
+  .client-dialog .field textarea { font-size: 16px; }
+
+  /* Horários, bloqueios e fotos. */
+  .hours-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 12px 0; font-size: 15px; }
+  .hours-grid b { order: 1; align-self: center; font-size: 15px; }
+  .hours-grid input[type="checkbox"] { order: 2; justify-self: end; }
+  .hours-grid input[type="time"] { order: 3; width: 100%; min-height: 48px; box-sizing: border-box; font-size: 16px; }
+  .hours-grid input[type="time"]:disabled { display: none; }
+  .admin-content input[type="checkbox"] { width: 28px; height: 28px; accent-color: var(--gold); }
+  .block-form { display: grid; gap: 10px; }
+  .block-form > input, .block-form > select, .block-form > button { width: 100%; min-height: 48px; box-sizing: border-box; }
+  .block-form label, .photo-edit-card label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; }
+  .calendar-date-control input { min-height: 44px; font-size: 16px; }
+}
