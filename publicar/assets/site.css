@@ -356,6 +356,37 @@ em { font-style: italic; color: var(--gold-2); }
 
 .mobile-cta { display: none; }
 
+/* Conversa com a assistente virtual */
+.assist-open { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 41; min-height: 48px; padding: 0 20px; background: var(--wine-2); color: #fff; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.7); transition: transform 0.3s, visibility 0.3s, background-color 0.25s; }
+.assist-open:hover { background: var(--wine); border-color: var(--gold-2); }
+.assist-open.away { visibility: hidden; transform: translateY(90px); }
+.assist-on { overflow: hidden; }
+.assist { width: min(420px, 100vw - 40px); height: min(640px, 100dvh - 40px); max-width: none; max-height: none; margin: auto 20px 20px auto; padding: 0; border: 1px solid var(--gold); background: var(--ink-2); color: var(--text); overflow: hidden; }
+.assist[open] { display: flex; flex-direction: column; }
+.assist::backdrop { background: rgba(8, 6, 6, 0.6); }
+.assist-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px; border-bottom: 1px solid var(--line); }
+.assist-top h2 { font-size: 26px; }
+.assist-top p { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.assist .btn, .assist-open { user-select: none; }
+.assist-top .btn { flex: none; min-height: 44px; }
+.assist-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
+.assist-msg { align-self: flex-start; max-width: 86%; margin: 0; padding: 11px 14px; border: 1px solid var(--line); background: var(--ink); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.assist-msg.dela { align-self: flex-end; border-color: var(--gold); background: var(--gold); color: var(--ink); }
+.assist-msg.erro { align-self: stretch; max-width: none; border-color: var(--gold-2); }
+.assist-wait { margin: 0; font-size: 14px; color: var(--muted); }
+.assist-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+.assist-ideas button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--gold); background: transparent; color: var(--gold-2); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.assist-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; border: 1px solid var(--gold); }
+.assist-card .btn { min-height: 44px; margin-top: 6px; }
+.assist-actions .btn { min-height: 44px; }
+.assist-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 12px 16px 8px; border-top: 1px solid var(--line); }
+.assist-form textarea { height: 48px; padding: 11px 12px; border: 1px solid var(--muted); border-radius: 0; background: var(--ink); color: var(--text); font: inherit; resize: none; }
+.assist-form .btn { min-height: 48px; }
+.assist-form .btn:disabled { opacity: 0.5; cursor: default; }
+.assist-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.assist-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 0 16px calc(8px + env(safe-area-inset-bottom)); font-size: 13px; color: var(--muted); }
+.assist-foot button { flex: none; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+
 /* Fotografia ampliada */
 .lightbox { max-width: min(92vw, 900px); max-height: 92svh; padding: 0; border: 0; background: transparent; color: var(--text); }
 .lightbox::backdrop { background: rgba(8, 6, 6, 0.92); }
@@ -372,6 +403,7 @@ em { font-style: italic; color: var(--gold-2); }
   .ticker-track { animation: none; }
   .js .reveal { opacity: 1; transform: none; transition: none; }
   .g-item img { transition: none; }
+  .assist-open { transition: none; }
 }
 
 @media (max-width: 860px) {
@@ -413,6 +445,10 @@ em { font-style: italic; color: var(--gold-2); }
     transition: transform 0.3s;
   }
   .mobile-cta.show { transform: none; }
+  .assist-open { right: 16px; }
+  .mobile-cta.show ~ .assist-open { transform: translateY(-72px); }
+  .mobile-cta.show ~ .assist-open.away { transform: translateY(90px); }
+  .assist { inset: var(--assist-top, 0) 0 auto; width: 100%; height: var(--assist-h, 100dvh); margin: 0; border: 0; }
   .footer { padding-bottom: 110px; }
 }
 

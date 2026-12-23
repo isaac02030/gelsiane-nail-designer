@@ -752,3 +752,5 @@ button.hoje-info { flex: 1; min-height: 48px; padding: 0; border: 0; background:
 .chat-form .button { min-height: 48px; }
 .chat-pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; max-width: 640px; margin-top: 10px; }
 .chat-pe .small-action { min-height: 44px; }
+.chat-site { max-width: 640px; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
+.chat-site h2 { margin: 0 0 8px; font-size: 22px; }

@@ -212,3 +212,94 @@ test('os limites por conversa e por dia travam o gasto', async (t) => {
   const status = await (await call('/api/agente/teste')).json();
   assert.ok(status.monthCost > 0 && status.used >= 150);
 });
+
+// ---------- Conversa do site ----------
+const client = async (ai, message, chat, ip = '9.9.9.1', extra = {}) => {
+  const r = await call('/api/agente/conversa', 'POST', { message, chat }, { 'CF-Connecting-IP': ip }, { AI_FETCH: ai.fetcher, ...extra });
+  return { status: r.status, ...(await r.json()) };
+};
+const turnOn = (on) => call('/api/agente/ligar', 'POST', { on });
+const freshDay = () => sqlite.exec('DELETE FROM agent_usage; DELETE FROM booking_limits');
+
+test('no site está desligada de origem e só a Gelsiane a liga', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  freshDay();
+  const ai = fakeAI(say('olá'));
+  assert.equal((await (await call('/api/state', 'GET', null, {})).json()).assistant, false);
+  assert.equal((await client(ai, 'Olá')).status, 503);
+  assert.equal((await call('/api/agente/ligar', 'POST', { on: true }, {})).status, 401);
+  assert.equal((await call('/api/agente/ligar', 'POST', { on: 'sim' })).status, 400);
+  assert.equal((await call('/api/agente/ligar', 'POST', { on: true }, admin, { ANTHROPIC_API_KEY: '' })).status, 503);
+  await call('/api/state', 'PUT', { settings: { assistant: true }, bookings: [] });
+  assert.equal((await client(ai, 'Olá')).status, 503);
+  assert.equal(ai.sent.length, 0);
+  assert.equal((await (await turnOn(true)).json()).open, true);
+  assert.equal((await (await call('/api/state', 'GET', null, {})).json()).assistant, true);
+  assert.equal((await client(ai, 'Olá')).reply, 'olá');
+  assert.equal((await client(ai, 'Olá', null, '9.9.9.1', { ANTHROPIC_API_KEY: '' })).status, 503);
+  const other = await worker.fetch(new Request(`${ORIGIN}/api/agente/conversa`, { method: 'POST', headers: { Origin: 'https://outro.example' }, body: '{"message":"a"}' }), env);
+  assert.equal(other.status, 403);
+});
+
+test('a cliente faz um pedido verdadeiro, por confirmar, e não vê o que a IA consultou', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  freshDay();
+  const before = count();
+  const ai = fakeAI(use('ver_servicos', {}), use('criar_pedido', good), say('Pedido registado.'));
+  const r = await client(ai, 'sim');
+  assert.equal(count(), before + 1);
+  assert.deepEqual(Object.keys(r).sort(), ['booking', 'chat', 'reply', 'status', 'whatsapp']);
+  assert.match(r.booking.link, /^https:\/\/gelsiane\.pages\.dev\/gerir\?token=[a-f0-9]+$/);
+  assert.ok(!JSON.stringify(ai.sent.at(-1).body).includes('token='));
+  const { bookings, settings } = await (await call('/api/state')).json();
+  const mine = bookings.find((b) => b.name === 'Rita Exemplo');
+  assert.equal(mine.status, 'Pendente');
+  assert.equal(mine.source, 'assistente_site');
+  assert.equal(settings.notifications[0].type, 'new_request');
+  const twice = await client(fakeAI(use('criar_pedido', good), say('Já não dá.')), 'sim');
+  assert.equal(twice.booking, undefined);
+  assert.equal(count(), before + 1);
+  assert.equal((await client(fakeAI(use('chamar_gelsiane', { motivo: 'saude', resumo: 'x' }), say('Fala com ela.')), 'dói')).whatsapp, true);
+  assert.equal((await talk(fakeAI(say('x')), 'Olá', r.chat)).status, 404);
+  assert.equal((await client(fakeAI(say('x')), 'Olá', (await talk(fakeAI(say('x')), 'Olá')).chat)).status, 404);
+});
+
+test('duas mensagens ao mesmo tempo na mesma conversa: só uma é tratada', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  freshDay();
+  const { chat } = await client(fakeAI(say('olá')), 'Olá');
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  const slow = { fetcher: async () => (await gate, Response.json(say('primeira'))) };
+  const first = client(slow, 'um', chat);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const second = await client(fakeAI(say('segunda')), 'dois', chat);
+  assert.equal(second.status, 409);
+  release();
+  assert.equal((await first).reply, 'primeira');
+  assert.equal((await client(fakeAI({ http: 400 }), 'x', chat)).status, 502);
+  assert.equal((await client(fakeAI(say('continuo')), 'y', chat)).reply, 'continuo');
+  sqlite.prepare('UPDATE agent_chats SET turns = -turns, updated_at = ? WHERE id = ?').run(NOW - 4 * 60 * 1000, chat);
+  assert.equal((await client(fakeAI(say('voltei')), 'z', chat)).reply, 'voltei');
+});
+
+test('limite por pessoa, aviso à Gelsiane sem crédito e conversas antigas apagadas', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  freshDay();
+  const ai = fakeAI(...Array.from({ length: 60 }, () => say('ok')));
+  for (let i = 0; i < 20; i += 1) assert.equal((await client(ai, 'Olá', null, '9.9.9.7')).status, 200);
+  assert.equal((await client(ai, 'Olá', null, '9.9.9.7')).status, 429);
+  assert.equal((await client(ai, 'Olá', null, '9.9.9.8')).status, 200);
+  for (let i = 0; i < 2; i += 1) {
+    const r = await client(fakeAI({ http: 400, text: 'Your credit balance is too low' }), 'Olá');
+    assert.equal(r.status, 502);
+    assert.ok(!/crédito|chave/i.test(r.error));
+  }
+  const { settings } = await (await call('/api/state')).json();
+  assert.equal(settings.notifications.filter((n) => n.type === 'agent_problem').length, 1);
+  sqlite.prepare('UPDATE agent_chats SET updated_at = ?').run(NOW - 31 * 24 * 60 * 60 * 1000);
+  await call('/api/state');
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM agent_chats').get().n, 0);
+  await turnOn(false);
+  assert.equal((await client(ai, 'Olá', null, '9.9.9.9')).status, 503);
+});
