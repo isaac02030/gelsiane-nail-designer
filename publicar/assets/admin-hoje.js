@@ -72,6 +72,9 @@ function missedHtml(b) {
 const priceLabel = (b) =>
   b.price === null || b.price === undefined || b.price === '' || !Number.isFinite(Number(b.price)) ? '' : ` · ${money(Number(b.price))}`;
 
+const BOOKING_SOURCES = { assistente_site: 'assistente do site', instagram: 'Instagram', whatsapp: 'WhatsApp' };
+const sourceTag = (b) => (Object.hasOwn(BOOKING_SOURCES, b.source || '') ? `<small>Pedido pelo ${BOOKING_SOURCES[b.source]}</small>` : '');
+
 function depositTag(b) {
   if (!b.deposit || isFinished(b)) return '';
   const amount = money(Number(b.deposit.amount) || 0);
@@ -104,7 +107,7 @@ function hojePendingHtml(list) {
   if (!list.length) return '';
   return `<section class="hoje-bloco hoje-pendentes"><h2>Por confirmar <span>${list.length}</span></h2>${list
     .map(
-      (b) => `<div class="hoje-pedido"><button type="button" class="hoje-info" data-ficha="${esc(b.id)}"><b>${esc(b.name)}</b><small>${esc(b.service)}${b.duration ? ` · ${formatDuracao(b.duration)}` : ''}${priceLabel(b)}</small><small>${esc(friendlyDate(b.date))}, ${esc(b.time)}</small>${b.clientMessage ? `<small class="hoje-recado">«${esc(b.clientMessage)}»</small>` : ''}${depositTag(b)}${missedHtml(b)}</button><button type="button" class="button" data-action="confirm" data-id="${esc(b.id)}" aria-label="Confirmar ${esc(b.name)} e abrir o WhatsApp">Confirmar</button></div>`
+      (b) => `<div class="hoje-pedido"><button type="button" class="hoje-info" data-ficha="${esc(b.id)}"><b>${esc(b.name)}</b><small>${esc(b.service)}${b.duration ? ` · ${formatDuracao(b.duration)}` : ''}${priceLabel(b)}</small><small>${esc(friendlyDate(b.date))}, ${esc(b.time)}</small>${b.clientMessage ? `<small class="hoje-recado">«${esc(b.clientMessage)}»</small>` : ''}${sourceTag(b)}${depositTag(b)}${missedHtml(b)}</button><button type="button" class="button" data-action="confirm" data-id="${esc(b.id)}" aria-label="Confirmar ${esc(b.name)} e abrir o WhatsApp">Confirmar</button></div>`
     )
     .join('')}</section>`;
 }
