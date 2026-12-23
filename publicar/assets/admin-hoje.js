@@ -72,13 +72,39 @@ function missedHtml(b) {
 const priceLabel = (b) =>
   b.price === null || b.price === undefined || b.price === '' || !Number.isFinite(Number(b.price)) ? '' : ` · ${money(Number(b.price))}`;
 
+function depositTag(b) {
+  if (!b.deposit || isFinished(b)) return '';
+  const amount = money(Number(b.deposit.amount) || 0);
+  if (b.deposit.status === 'pedido') return `<small class="hoje-sinal">Sinal de ${amount} por receber</small>`;
+  if (b.deposit.status !== 'recebido') return '';
+  const left = Math.max(0, (Number(b.price) || 0) - (Number(b.deposit.amount) || 0));
+  return `<small class="hoje-feito">✓ Sinal recebido · faltam ${money(left)}</small>`;
+}
+
+// O que ficou para trás: sem isto, a Caixa e o histórico de faltas ficam errados.
+function hojeUnclosedHtml(list) {
+  if (!list.length) return '';
+  const shown = list.slice(0, 5);
+  return `<section class="hoje-bloco"><h2>Ficou por fechar <span>${list.length}</span></h2>${shown
+    .map((b) => `<button type="button" class="hoje-linha pending" data-ficha="${esc(b.id)}"><span class="hoje-hora"><b>${esc(b.date.slice(8))}/${esc(b.date.slice(5, 7))}</b><small>${esc(b.time)}</small></span><span class="hoje-info"><b>${esc(b.name)}</b><small>${esc(b.service)}${priceLabel(b)}</small></span><i class="hoje-estado">Veio ou faltou?</i></button>`)
+    .join('')}${list.length > shown.length ? `<p class="hoje-vazio">E mais ${list.length - shown.length}.</p>` : ''}</section>`;
+}
+
+function hojeDepositsHtml() {
+  const list = bookings.filter((b) => b.deposit && b.deposit.status === 'recebido' && (isCancelledStatus(b) || b.status === 'Faltou'));
+  if (!list.length) return '';
+  return `<section class="hoje-bloco"><h2>Sinal por resolver <span>${list.length}</span></h2>${list
+    .map((b) => `<button type="button" class="hoje-linha pending" data-ficha="${esc(b.id)}"><span class="hoje-hora"><b>${money(Number(b.deposit.amount) || 0)}</b></span><span class="hoje-info"><b>${esc(b.name)}</b><small>${isCancelledStatus(b) ? 'Marcação cancelada' : 'Faltou'} · ${esc(friendlyDate(b.date))}</small></span><i class="hoje-estado">Decidir</i></button>`)
+    .join('')}</section>`;
+}
+
 const reminderKey = (b) => `${b.date} ${b.time}`;
 
 function hojePendingHtml(list) {
   if (!list.length) return '';
   return `<section class="hoje-bloco hoje-pendentes"><h2>Por confirmar <span>${list.length}</span></h2>${list
     .map(
-      (b) => `<div class="hoje-pedido"><button type="button" class="hoje-info" data-ficha="${esc(b.id)}"><b>${esc(b.name)}</b><small>${esc(b.service)}${b.duration ? ` · ${formatDuracao(b.duration)}` : ''}${priceLabel(b)}</small><small>${esc(friendlyDate(b.date))}, ${esc(b.time)}</small>${missedHtml(b)}</button><button type="button" class="button" data-action="confirm" data-id="${esc(b.id)}" aria-label="Confirmar ${esc(b.name)} e abrir o WhatsApp">Confirmar</button></div>`
+      (b) => `<div class="hoje-pedido"><button type="button" class="hoje-info" data-ficha="${esc(b.id)}"><b>${esc(b.name)}</b><small>${esc(b.service)}${b.duration ? ` · ${formatDuracao(b.duration)}` : ''}${priceLabel(b)}</small><small>${esc(friendlyDate(b.date))}, ${esc(b.time)}</small>${b.clientMessage ? `<small class="hoje-recado">«${esc(b.clientMessage)}»</small>` : ''}${depositTag(b)}${missedHtml(b)}</button><button type="button" class="button" data-action="confirm" data-id="${esc(b.id)}" aria-label="Confirmar ${esc(b.name)} e abrir o WhatsApp">Confirmar</button></div>`
     )
     .join('')}</section>`;
 }
@@ -94,7 +120,7 @@ function hojeAgendaHtml(today, now) {
     else if (b === next && b.status === 'Confirmada') tag = start <= now ? 'Agora' : 'A seguir';
     return {
       start,
-      html: `<button type="button" class="hoje-linha ${statusTone(b)}${b === next ? ' seguinte' : ''}" data-ficha="${esc(b.id)}"><span class="hoje-hora"><b>${esc(b.time)}</b><small>até ${clock(end)}</small></span><span class="hoje-info"><b>${esc(b.name)}</b><small>${esc(b.service)}${priceLabel(b)}</small></span><i class="hoje-estado">${esc(tag)}</i></button>`,
+      html: `<button type="button" class="hoje-linha ${statusTone(b)}${b === next ? ' seguinte' : ''}" data-ficha="${esc(b.id)}"><span class="hoje-hora"><b>${esc(b.time)}</b><small>até ${clock(end)}</small></span><span class="hoje-info"><b>${esc(b.name)}</b><small>${esc(b.service)}${priceLabel(b)}</small>${depositTag(b)}</span><i class="hoje-estado">${esc(tag)}</i></button>`,
     };
   });
   for (const [start, end] of freeGaps(today, now)) {
@@ -132,7 +158,7 @@ function renderHoje() {
   const pending = bookings
     .filter((b) => (!b.status || b.status === 'Pendente') && (b.date > today || (b.date === today && bookingEnd(b) > now)))
     .sort(byDateTime);
-  const html = `<div class="hoje-topo"><div><h1>Hoje</h1><p>${esc(dateTitle(nowDate))}</p></div><button type="button" class="button button-outline" data-bulk-add>+ Marcação</button></div><div class="hoje-grelha"><div>${hojePendingHtml(pending)}${hojeAgendaHtml(today, now)}</div><div>${hojeRemindersHtml(addDays(today, 1))}</div></div>`;
+  const html = `<div class="hoje-topo"><div><h1>Hoje</h1><p>${esc(dateTitle(nowDate))}</p></div><button type="button" class="button button-outline" data-bulk-add>+ Marcação</button></div><div class="hoje-grelha"><div>${hojePendingHtml(pending)}${hojeDepositsHtml()}${hojeAgendaHtml(today, now)}</div><div>${hojeUnclosedHtml(unclosedBookings())}${hojeRemindersHtml(addDays(today, 1))}</div></div>`;
   const host = document.querySelector('#view-hoje');
   // Só redesenha se algo mudou, para não perder o foco nem a posição do ecrã.
   if (html === hojeHtml && host.childElementCount) return;
