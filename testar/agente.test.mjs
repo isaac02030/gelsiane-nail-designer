@@ -140,6 +140,7 @@ test('a conversa continua sem mexer no que já foi dito e não se mistura com ou
   const ai = fakeAI(say('Olá! Sou a assistente virtual.'), say('A fibra custa 30 €.'));
   const one = await talk(ai, 'Olá');
   const two = await talk(ai, 'Quanto custa?', one.chat);
+  assert.equal(two.reply, 'A fibra custa 30\u00a0€.');
   assert.equal(two.chat, one.chat);
   const [first, second] = ai.sent.map((x) => x.body.messages);
   assert.deepEqual(second.slice(0, first.length), first);
