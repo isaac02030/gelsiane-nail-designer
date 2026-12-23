@@ -2,6 +2,8 @@
 // Guarda serviços, horários, bloqueios, fotos e marcações numa base de dados D1
 // ligada ao projeto com o nome DB. A senha da área fica na variável secreta ADMIN_PASSWORD.
 
+import { AgentError, DEFAULT_MODEL, runTurn } from '../servidor/agente.js';
+
 const SETTINGS_KEYS = ['services', 'hours', 'blocks', 'exceptions', 'gallery_home', 'deposit', 'notifications'];
 const PUBLIC_SETTINGS = ['services', 'hours', 'blocks', 'exceptions', 'gallery_home'];
 // Com dois aparelhos abertos, nenhum grava por cima do que o outro mudou.
@@ -21,6 +23,14 @@ const CANCEL_LIMIT_MINUTES = 240;
 // para quem escolheu a hora a tempo e demorou a preencher o pedido.
 const SAME_DAY_NOTICE_MINUTES = 165;
 const MAX_DAYS_AHEAD = 30;
+// Horas propostas às clientes: de meia em meia hora e com 3 horas de antecedência, como no site.
+const SLOT_STEP_MINUTES = 30;
+const SLOT_NOTICE_MINUTES = 180;
+// Travões do assistente, para o gasto com a IA nunca fugir.
+const AGENT_MAX_PER_DAY = 150;
+const AGENT_MAX_PER_CHAT = 40;
+const AGENT_MAX_CHARS = 1000;
+const AGENT_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 const TOKEN_RE = /^[a-f0-9]{16,64}$/;
 // Utilizador fixo. ADMIN_PASSWORD é a palavra-passe em texto, não um hash.
 // O cliente manda Authorization: Bearer admingel:<palavra-passe>.
@@ -138,6 +148,10 @@ async function handleApi(request, env, url) {
       return deleteSession(request, env);
     case 'POST /api/fotos':
       return addPhoto(request, env);
+    case 'GET /api/agente/teste':
+      return requireAdmin(request, env, () => agentStatus(env));
+    case 'POST /api/agente/teste':
+      return requireAdmin(request, env, () => testAgent(request, env, url));
     case 'POST /api/bookings':
       return createBooking(request, env);
     case 'GET /api/booking':
@@ -196,6 +210,22 @@ function ensureSchema(db) {
             key TEXT PRIMARY KEY,
             count INTEGER NOT NULL,
             window_start INTEGER NOT NULL
+          )`
+        ),
+        db.prepare(
+          `CREATE TABLE IF NOT EXISTS agent_chats (
+            id TEXT PRIMARY KEY,
+            channel TEXT NOT NULL,
+            messages TEXT NOT NULL,
+            turns INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          )`
+        ),
+        db.prepare(
+          `CREATE TABLE IF NOT EXISTS agent_usage (
+            day TEXT PRIMARY KEY,
+            messages INTEGER NOT NULL,
+            cost REAL NOT NULL DEFAULT 0
           )`
         ),
         db.prepare(
@@ -525,35 +555,48 @@ function phoneKey(value) {
 async function createBooking(request, env) {
   const body = await readJson(request, 5000);
   if (!body || typeof body !== 'object') return json({ error: 'Pedido inválido.' }, 400);
+  // Campo escondido: só os programas automáticos o preenchem.
+  if (body.website) return json({ error: 'Pedido inválido.' }, 400);
+  const limitKey = await sha256Hex(`${clientIp(request)}|${env.ADMIN_PASSWORD || ''}`);
+  const done = await placeBooking(env, body, { source: 'site', limitKey });
+  return done.error ? json({ error: done.error }, done.status) : json({ booking: done.booking }, 201);
+}
 
+// Único caminho para um pedido entrar na agenda, venha do site ou do assistente.
+// Com dryRun faz todas as verificações e não grava nada.
+async function placeBooking(env, body, { source, limitKey = null, dryRun = false }) {
+  const fail = (error, status) => ({ error, status });
   const name = cleanText(body.name, 80);
   const phone = text(body.phone, 30).trim();
   const date = String(body.date || '');
   const time = String(body.time || '');
-  if (name.length < 2) return json({ error: 'Indica o teu nome.' }, 400);
-  // Campo escondido: só os programas automáticos o preenchem.
-  if (body.website) return json({ error: 'Pedido inválido.' }, 400);
+  if (name.length < 2) return fail('Indica o teu nome.', 400);
   const contact = phoneKey(phone);
-  if (!contact) return json({ error: 'Confirma o telemóvel: 9 algarismos, ou o indicativo com + se for de outro país.' }, 400);
+  if (!contact) return fail('Confirma o telemóvel: 9 algarismos, ou o indicativo com + se for de outro país.', 400);
   const notes = cleanText(body.notes, 300);
-  if (!isDate(date) || !isTime(time)) return json({ error: 'Data ou hora inválida.' }, 400);
+  if (!isDate(date) || !isTime(time)) return fail('Data ou hora inválida.', 400);
 
   const settings = await loadSettings(env.DB, ['services', 'hours', 'blocks', 'exceptions']);
-  if (!text(body.service, 120).trim()) return json({ error: 'Escolhe um serviço.' }, 400);
+  if (!text(body.service, 120).trim()) return fail('Escolhe um serviço.', 400);
   // O preço e a duração vêm sempre da lista da Gelsiane, nunca do pedido.
   const service = findService(Array.isArray(settings.services) ? settings.services : DEFAULT_SERVICES, body.service);
-  if (!service) return json({ error: 'Este serviço já não está disponível. Atualiza a página.' }, 409);
+  if (!service) return fail('Este serviço já não está disponível. Atualiza a página.', 409);
   const { name: serviceName, duration, price } = service;
 
   const start = toMinutes(time);
   const end = start + duration;
   const problem = scheduleProblem(date, start, end, settings);
-  if (problem) return json({ error: problem }, 409);
+  if (problem) return fail(problem, 409);
+  const taken = 'Este horário acabou de ficar indisponível. Volta ao passo anterior para escolher outro.';
+  const summary = { name, phone, service: serviceName, price, duration, date, time, status: 'Pendente' };
+  if (dryRun) {
+    const busy = await busyTimes(env.DB, date, date);
+    return busy.some((b) => b.start_min < end && b.end_min > start) ? fail(taken, 409) : { booking: summary };
+  }
 
   const now = Date.now();
-  const ipKey = await sha256Hex(`${clientIp(request)}|${env.ADMIN_PASSWORD || ''}`);
-  if ((await countAttempt(env.DB, 'booking_limits', 'key', ipKey, 'count', BOOKING_WINDOW_MS, now)) > BOOKING_MAX_PER_IP) {
-    return json({ error: 'Demasiados pedidos seguidos. Espera um pouco ou fala com a Gelsiane pelo WhatsApp.' }, 429);
+  if (limitKey && (await countAttempt(env.DB, 'booking_limits', 'key', limitKey, 'count', BOOKING_WINDOW_MS, now)) > BOOKING_MAX_PER_IP) {
+    return fail('Demasiados pedidos seguidos. Espera um pouco ou fala com a Gelsiane pelo WhatsApp.', 429);
   }
   await env.DB.prepare('DELETE FROM booking_limits WHERE window_start < ?1').bind(now - BOOKING_WINDOW_MS).run();
   const { results: pending } = await env.DB
@@ -561,12 +604,12 @@ async function createBooking(request, env) {
     .bind(lisbonNow().date)
     .all();
   if ((pending || []).filter((x) => phoneKey(x.phone) === contact).length >= BOOKING_MAX_PENDING) {
-    return json({ error: 'Já tens pedidos à espera de confirmação. Fala com a Gelsiane pelo WhatsApp.' }, 429);
+    return fail('Já tens pedidos à espera de confirmação. Fala com a Gelsiane pelo WhatsApp.', 429);
   }
 
   let id = now * 100 + Math.floor(Math.random() * 100);
   const token = randomToken();
-  const data = JSON.stringify({ source: 'site', createdAt: new Date(now).toISOString(), ...(notes ? { clientMessage: notes } : {}) });
+  const data = JSON.stringify({ source, createdAt: new Date(now).toISOString(), ...(notes ? { clientMessage: notes } : {}) });
   // A verificação de horário livre e a gravação acontecem na mesma instrução,
   // por isso duas clientes não conseguem ficar com o mesmo horário.
   const insert = () => env.DB
@@ -592,7 +635,7 @@ async function createBooking(request, env) {
   }
 
   if (!result.meta || result.meta.changes !== 1) {
-    return json({ error: 'Este horário acabou de ficar indisponível. Volta ao passo anterior para escolher outro.' }, 409);
+    return fail(taken, 409);
   }
   await addNotification(env.DB, {
     id: String(id),
@@ -603,10 +646,15 @@ async function createBooking(request, env) {
     createdAt: new Date(now).toISOString(),
     read: false,
   });
-  return json(
-    { booking: { id, manageToken: token, name, phone, service: serviceName, price, duration, date, time, status: 'Pendente' } },
-    201
-  );
+  return { booking: { id, manageToken: token, ...summary } };
+}
+
+async function busyTimes(db, from, to) {
+  const { results } = await db
+    .prepare("SELECT date, start_min, end_min FROM bookings WHERE date >= ?1 AND date <= ?2 AND LOWER(status) <> 'cancelada'")
+    .bind(from, to)
+    .all();
+  return results || [];
 }
 
 async function getBooking(env, url) {
@@ -661,10 +709,188 @@ function dayLabel(date) {
   );
 }
 
+// ---------- Assistente virtual ----------
+// Por agora só existe a conversa de teste, com sessão iniciada no painel e sem gravar marcações.
+// Não há nenhum caminho aberto para as clientes.
+
+const AGENT_PROBLEMS = {
+  chave: 'A chave da IA não foi aceite. Confirma-a no Cloudflare.',
+  credito: 'O crédito da IA acabou. É preciso carregar a conta.',
+  ocupado: 'A IA está ocupada. Espera um minuto e tenta outra vez.',
+  sem_resposta: 'A IA demorou demasiado. Tenta outra vez.',
+  recusa: 'A IA preferiu não responder a esta mensagem. Com uma cliente, a conversa passaria para a Gelsiane.',
+};
+
+function addDays(date, days) {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+const clock = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+const agentModel = (env) => env.AI_MODEL || DEFAULT_MODEL;
+
+// Os dias vão escritos por extenso, para a IA não ter de fazer contas ao calendário.
+function agentContext() {
+  const now = lisbonNow();
+  const days = Array.from({ length: 14 }, (_, i) => addDays(now.date, i));
+  return `Agora são ${clock(now.minutes)} de ${dayLabel(now.date)} de ${now.date.slice(0, 4)}, hora de Portugal. Próximos dias: ${days
+    .map((d, i) => `${i === 0 ? 'hoje, ' : i === 1 ? 'amanhã, ' : ''}${dayLabel(d)} = ${d}`)
+    .join('; ')}. Só há marcações até ${addDays(now.date, MAX_DAYS_AHEAD)}.`;
+}
+
+async function freeSlots(db, wanted, from, days) {
+  const settings = await loadSettings(db, ['services', 'hours', 'blocks', 'exceptions']);
+  const services = Array.isArray(settings.services) ? settings.services : DEFAULT_SERVICES;
+  const service = findService(services, wanted);
+  if (!service) return { error: 'Não existe um serviço com esse nome. Vê os nomes em ver_servicos.' };
+  if (!isDate(from)) return { error: 'Data inválida. Usa AAAA-MM-DD.' };
+  const now = lisbonNow();
+  const first = from < now.date ? now.date : from;
+  const total = Math.min(7, Math.max(1, days));
+  const busy = await busyTimes(db, first, addDays(first, total - 1));
+  const out = [];
+  for (let i = 0; i < total; i += 1) {
+    const date = addDays(first, i);
+    const horas = [];
+    for (let start = 0; start + service.duration <= 24 * 60; start += SLOT_STEP_MINUTES) {
+      const end = start + service.duration;
+      if (date === now.date && start < now.minutes + SLOT_NOTICE_MINUTES) continue;
+      if (scheduleProblem(date, start, end, settings, now)) continue;
+      if (busy.some((b) => b.date === date && b.start_min < end && b.end_min > start)) continue;
+      horas.push(clock(start));
+    }
+    out.push({ dia: dayLabel(date), data: date, horas_livres: horas });
+  }
+  return { data: { servico: service.name, duracao_minutos: service.duration, dias: out } };
+}
+
+async function agentServices(db) {
+  const settings = await loadSettings(db, ['services', 'hours']);
+  const services = Array.isArray(settings.services) ? settings.services : DEFAULT_SERVICES;
+  const hours = settings.hours && typeof settings.hours === 'object' ? settings.hours : DEFAULT_HOURS;
+  const names = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  return {
+    data: {
+      servicos: services
+        .map((s) => (Array.isArray(s) ? { name: s[0], price: s[1], duration: s[2] } : s))
+        .filter((s) => s && text(s.name, 120).trim())
+        .map((s) => ({ nome: text(s.name, 120).trim(), preco_euros: toNumberOrNull(s.price), duracao_minutos: clampInt(s.duration, 1, 720, 60), nota: text(s.note, 200) })),
+      horario_habitual: Object.fromEntries([1, 2, 3, 4, 5, 6, 0].map((d) => [names[d], Array.isArray(hours[d]) ? hours[d].join(' às ') : 'fechado'])),
+      morada: 'Av. Vitorino Nemésio, 20, 1.º B, 7300-011 Portalegre',
+      pagamento: 'MB WAY ou Multibanco, no local',
+      regras: 'Marcações até 30 dias antes; para o próprio dia, com 3 horas de antecedência. Cancelar ou alterar com 4 horas ou mais.',
+    },
+  };
+}
+
+function agentTools(env, { channel, origin, dryRun }) {
+  return async (name, input) => {
+    if (name === 'ver_servicos') return agentServices(env.DB);
+    if (name === 'ver_horas_livres') return freeSlots(env.DB, input.servico, input.data_inicio, input.dias);
+    if (name === 'criar_pedido') {
+      const done = await placeBooking(
+        env,
+        { name: input.nome, phone: input.telemovel, service: input.servico, date: input.data, time: input.hora, notes: input.observacoes },
+        { source: channel, dryRun }
+      );
+      if (done.error) return { error: done.error };
+      const { manageToken, ...booking } = done.booking;
+      return {
+        event: booking,
+        data: {
+          estado: 'pedido registado, por confirmar pela Gelsiane',
+          servico: booking.service,
+          dia: dayLabel(booking.date),
+          hora: booking.time,
+          ...(manageToken ? { link_para_ver_ou_cancelar: `${origin}/gerir?token=${manageToken}` } : {}),
+        },
+      };
+    }
+    if (!dryRun) {
+      await addNotification(env.DB, {
+        id: randomToken().slice(0, 16),
+        type: 'agent_handoff',
+        title: 'Uma cliente precisa de ti',
+        message: cleanText(input.resumo, 300),
+        createdAt: new Date().toISOString(),
+        read: false,
+      });
+    }
+    return { data: { estado: 'A Gelsiane foi avisada.' } };
+  };
+}
+
+async function agentStatus(env) {
+  const today = lisbonNow().date;
+  const { results } = await env.DB
+    .prepare('SELECT day, messages, cost FROM agent_usage WHERE day >= ?1')
+    .bind(`${today.slice(0, 7)}-01`)
+    .all();
+  const rows = results || [];
+  return json({
+    ready: Boolean(env.ANTHROPIC_API_KEY),
+    used: Number((rows.find((x) => x.day === today) || {}).messages) || 0,
+    limit: AGENT_MAX_PER_DAY,
+    monthCost: rows.reduce((sum, x) => sum + (Number(x.cost) || 0), 0),
+  });
+}
+
+async function testAgent(request, env, url) {
+  if (!env.ANTHROPIC_API_KEY) return json({ error: 'Falta guardar a chave da IA no Cloudflare.' }, 503);
+  const body = await readJson(request, 5000);
+  const message = body && typeof body.message === 'string' ? body.message.trim() : '';
+  if (!message || message.length > AGENT_MAX_CHARS) return json({ error: `Escreve uma mensagem até ${AGENT_MAX_CHARS} letras.` }, 400);
+
+  const db = env.DB;
+  let chat = null;
+  if (body.chat) {
+    chat = TOKEN_RE.test(String(body.chat)) ? await db.prepare("SELECT * FROM agent_chats WHERE id = ?1 AND channel = 'teste'").bind(body.chat).first() : null;
+    if (!chat) return json({ error: 'Esta conversa já não existe. Começa outra.' }, 404);
+    if (chat.turns >= AGENT_MAX_PER_CHAT) return json({ error: 'Esta conversa já é longa. Começa outra.' }, 409);
+  }
+  const day = lisbonNow().date;
+  const used = await db
+    .prepare('INSERT INTO agent_usage (day, messages) VALUES (?1, 1) ON CONFLICT(day) DO UPDATE SET messages = messages + 1 RETURNING messages AS n')
+    .bind(day)
+    .first();
+  if (Number(used && used.n) > AGENT_MAX_PER_DAY) return json({ error: 'O limite de mensagens de hoje acabou. Continua amanhã.' }, 429);
+  const spend = (cost) => db.prepare('UPDATE agent_usage SET cost = cost + ?2 WHERE day = ?1').bind(day, cost || 0);
+
+  let turn;
+  try {
+    turn = await runTurn({
+      apiKey: env.ANTHROPIC_API_KEY,
+      model: agentModel(env),
+      history: chat ? safeParse(chat.messages, []) : [],
+      message,
+      context: agentContext(),
+      runTool: agentTools(env, { channel: 'teste', origin: url.origin, dryRun: true }),
+      ...(env.AI_FETCH ? { fetcher: env.AI_FETCH, retryMs: 0 } : {}),
+    });
+  } catch (error) {
+    if (!(error instanceof AgentError)) throw error;
+    console.error('assistente', error.code, error.message);
+    await spend(error.cost).run();
+    return json({ error: AGENT_PROBLEMS[error.code] || 'A IA não conseguiu responder. Tenta escrever de outra forma.' }, 502);
+  }
+
+  const now = Date.now();
+  const id = chat ? chat.id : randomToken();
+  const messages = JSON.stringify(turn.messages);
+  const saved = await (chat
+    ? db.prepare('UPDATE agent_chats SET messages = ?2, turns = turns + 1, updated_at = ?3 WHERE id = ?1 AND turns = ?4').bind(id, messages, now, chat.turns)
+    : db.prepare("INSERT INTO agent_chats (id, channel, messages, turns, updated_at) VALUES (?1, 'teste', ?2, 1, ?3)").bind(id, messages, now)
+  ).run();
+  await spend(turn.cost).run();
+  await db.prepare('DELETE FROM agent_chats WHERE updated_at < ?1').bind(now - AGENT_KEEP_MS).run();
+  if (!saved.meta || saved.meta.changes !== 1) return json({ error: 'Espera pela resposta antes de mandar outra mensagem.' }, 409);
+  return json({ chat: id, reply: turn.reply, events: turn.events });
+}
+
 // ---------- Regras de horário ----------
 
-function scheduleProblem(date, start, end, settings) {
-  const today = lisbonNow();
+function scheduleProblem(date, start, end, settings, today = lisbonNow()) {
   if (date < today.date) return 'Esta data já passou.';
   const lastDay = new Date(`${today.date}T12:00:00Z`);
   lastDay.setUTCDate(lastDay.getUTCDate() + MAX_DAYS_AHEAD);

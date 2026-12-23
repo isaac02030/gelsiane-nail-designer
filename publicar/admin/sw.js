@@ -2,7 +2,7 @@
    Busca sempre a versão mais recente na internet e usa a cópia guardada só quando não há ligação.
    Os pedidos para /api/ (agenda no servidor, quando existir) nunca são guardados. */
 
-const CACHE = 'gelsiane-admin-v10';
+const CACHE = 'gelsiane-admin-v11';
 const SHELL = [
   './',
   './index.html',
@@ -10,17 +10,18 @@ const SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   '../assets/style.css',
-  '../assets/admin-novo.css?v=20261223-1',
-  '../assets/admin-clientes.css?v=20261223-1',
+  '../assets/admin-novo.css?v=20261223-2',
+  '../assets/admin-clientes.css?v=20261223-2',
   '../assets/duracao.js?v=20261210-7',
-  '../assets/admin-hoje.js?v=20261223-1',
-  '../assets/admin-gestao.js?v=20261223-1',
-  '../assets/admin-instalar.js?v=20261223-1',
+  '../assets/admin-hoje.js?v=20261223-2',
+  '../assets/admin-gestao.js?v=20261223-2',
+  '../assets/admin-instalar.js?v=20261223-2',
+  '../assets/admin-assistente.js?v=20261223-2',
   '../assets/fontes/cormorant.woff2',
   '../assets/fontes/cormorant-italico.woff2',
   '../assets/fontes/manrope.woff2',
-  '../assets/admin.js?v=20261223-1',
-  '../assets/admin-clientes.js?v=20261223-1'
+  '../assets/admin.js?v=20261223-2',
+  '../assets/admin-clientes.js?v=20261223-2'
 ];
 
 self.addEventListener('install', (event) => {

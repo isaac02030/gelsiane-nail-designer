@@ -16,7 +16,7 @@
 - A raiz pode ter cópias antigas de alguns arquivos (por exemplo `assets/`, `admin/`). As mudanças de 2026-12-06 foram feitas só em `publicar/`.
 - Painel:
   - `publicar/admin/index.html` carrega os CSS e JS com `?v=` no final do nome.
-  - `publicar/admin/sw.js` guarda cópias do painel no celular. O nome da cache está em `CACHE` (hoje `gelsiane-admin-v10`).
+  - `publicar/admin/sw.js` guarda cópias do painel no celular. O nome da cache está em `CACHE` (hoje `gelsiane-admin-v11`).
   - `publicar/assets/admin-hoje.js` tem o ecrã «Hoje», a linha do tempo da agenda e o menu de baixo. É carregado antes do `admin.js`.
   - `publicar/assets/admin.js` é o painel principal (código compactado em poucas linhas).
   - `publicar/assets/admin-clientes.js` e `publicar/assets/admin-clientes.css` têm a ficha da cliente e a tabela "Adicionar clientes".
@@ -51,7 +51,7 @@
 - Testes: `node --test testar/*.mjs`.
 - O conselho está em `.claude/skills/conselho-gelsiane`.
 
-## Feito em 2026-12-23 (no ramo `claude/gifted-babbage-e5i41q`, ainda não publicado)
+## Feito em 2026-12-23 (já publicado)
 
 - Segurança: fechada a falha do `?servico=` nas páginas antigas; cabeçalho CSP (não usar scripts dentro do HTML); limites a pedidos e a tentativas de entrada; dois aparelhos já não apagam as alterações um do outro (`stamps`, `settingConflicts`).
 - Site: `index.html` usa `assets/site.css` e `assets/site.js`. `gerir.html` usa `assets/gerir.js` (o cancelamento pela cliente não funcionava). `servicos/galeria/contacto/marcar.html`, `app.js` e `sync.js` foram retirados; os endereços antigos são redirecionados pelo servidor.
@@ -61,6 +61,16 @@
 - Fotografias: guardadas na tabela `photos` (`/api/fotos`); a ordem da galeria está em `gallery_home`.
 - Sinal: manual e **desligado de origem** (Caixa, «Usar o sinal»). O campo `deposit` guarda `amount` e `status` (pedido, recebido, devolvido, retido). `paidAmount` inclui o sinal.
 - Campos novos nas marcações: `clientMessage`, `createdAt`, `deposit`, `erased`.
+
+## Assistente virtual (no ramo `claude/gifted-babbage-e5i41q`, ainda não publicada)
+
+- `servidor/agente.js` tem as instruções, as ferramentas e a conversa com a IA. Fica fora de `publicar/`, mas é preciso ao publicar: o `_worker.js` importa-o.
+- Só existe o ecrã de teste do painel («Mais», «Testar assistente», em `assets/admin-assistente.js`) e a rota `/api/agente/teste`, que exige sessão. Nada está aberto às clientes e o teste não grava marcações.
+- Todos os pedidos, do site ou da assistente, passam por `placeBooking` no `_worker.js`.
+- Liga-se com o segredo `ANTHROPIC_API_KEY` no Cloudflare. Nunca pôr a chave no repositório nem na conversa. `AI_MODEL` é opcional e muda o modelo.
+- Limites: 150 mensagens por dia e 40 por conversa. As conversas são apagadas ao fim de 30 dias sem uso.
+- Testes com IA simulada: `testar/agente.test.mjs`. As respostas verdadeiras ainda não foram avaliadas.
+- Antes de ligar às clientes: avaliar respostas verdadeiras, atualizar o texto de privacidade, avisar na conversa que é uma assistente virtual e limitar por pessoa.
 
 ## Por decidir
 
