@@ -191,10 +191,20 @@
         updateTimes();
         renderHours();
         renderGallery(settings.gallery_home, data && data.photos);
+        if (data && data.assistant === true) loadAssistant();
       })
       .catch(function () {
         /* Sem servidor (por exemplo, ficheiro aberto no computador): fica o horário fixo e o envio passa para o WhatsApp. */
       });
+  }
+  // A conversa com a assistente só é carregada quando a Gelsiane a tem ligada.
+  function loadAssistant() {
+    if (document.getElementById('assistScript')) return;
+    var script = document.createElement('script');
+    script.id = 'assistScript';
+    script.src = '/assets/assistente.js?v=20261223-1';
+    document.body.appendChild(script);
+    document.addEventListener('agenda-mudou', loadAgenda);
   }
   function whatsappLink(service, date, time, name, notes, booked) {
     var lines = [

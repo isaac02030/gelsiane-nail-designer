@@ -62,15 +62,16 @@
 - Sinal: manual e **desligado de origem** (Caixa, «Usar o sinal»). O campo `deposit` guarda `amount` e `status` (pedido, recebido, devolvido, retido). `paidAmount` inclui o sinal.
 - Campos novos nas marcações: `clientMessage`, `createdAt`, `deposit`, `erased`.
 
-## Assistente virtual (no ramo `claude/gifted-babbage-e5i41q`, ainda não publicada)
+## Assistente virtual (teste publicado; conversa do site no ramo, por juntar)
 
 - `servidor/agente.js` tem as instruções, as ferramentas e a conversa com a IA. Fica fora de `publicar/`, mas é preciso ao publicar: o `_worker.js` importa-o.
-- Só existe o ecrã de teste do painel («Mais», «Testar assistente», em `assets/admin-assistente.js`) e a rota `/api/agente/teste`, que exige sessão. Nada está aberto às clientes e o teste não grava marcações.
+- Teste no painel («Mais», «Testar assistente», `assets/admin-assistente.js`, rota `/api/agente/teste`): exige sessão e nunca grava marcações.
+- Conversa do site (`assets/assistente.js`, rota `/api/agente/conversa`): **desligada de origem**. Liga-se no mesmo ecrã, em «No site» (definição `assistant`, fora do gravar geral). Cria pedidos verdadeiros «Pendente», com origem `assistente_site`. O `site.js` só carrega o ficheiro quando está ligada.
 - Todos os pedidos, do site ou da assistente, passam por `placeBooking` no `_worker.js`.
 - Liga-se com o segredo `ANTHROPIC_API_KEY` no Cloudflare. Nunca pôr a chave no repositório nem na conversa. `AI_MODEL` é opcional e muda o modelo.
-- Limites: 150 mensagens por dia e 40 por conversa. As conversas são apagadas ao fim de 30 dias sem uso.
+- Limites: 150 mensagens por dia no total (teste e site juntos), 40 por conversa e 20 por hora por ligação à internet. As conversas são apagadas ao fim de 30 dias sem uso.
 - Testes com IA simulada: `testar/agente.test.mjs`. As respostas verdadeiras ainda não foram avaliadas.
-- Antes de ligar às clientes: avaliar respostas verdadeiras, atualizar o texto de privacidade, avisar na conversa que é uma assistente virtual e limitar por pessoa.
+- Antes de ligar às clientes: avaliar respostas verdadeiras no teste e ter o ok do Isaac e da Gelsiane. O texto de privacidade da assistente só aparece quando ela está ligada.
 
 ## Por decidir
 

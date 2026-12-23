@@ -30,6 +30,10 @@ const SLOT_NOTICE_MINUTES = 180;
 const AGENT_MAX_PER_DAY = 150;
 const AGENT_MAX_PER_CHAT = 40;
 const AGENT_MAX_CHARS = 1000;
+// Mensagens por hora de cada ligação à internet, na conversa do site.
+const AGENT_MAX_PER_IP = 20;
+// Uma resposta que ficou a meio há mais tempo do que isto deixa de prender a conversa.
+const AGENT_STUCK_MS = 3 * 60 * 1000;
 const AGENT_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 const TOKEN_RE = /^[a-f0-9]{16,64}$/;
 // Utilizador fixo. ADMIN_PASSWORD é a palavra-passe em texto, não um hash.
@@ -152,6 +156,10 @@ async function handleApi(request, env, url) {
       return requireAdmin(request, env, () => agentStatus(env));
     case 'POST /api/agente/teste':
       return requireAdmin(request, env, () => testAgent(request, env, url));
+    case 'POST /api/agente/ligar':
+      return requireAdmin(request, env, () => switchAgent(request, env));
+    case 'POST /api/agente/conversa':
+      return siteAgent(request, env, url);
     case 'POST /api/bookings':
       return createBooking(request, env);
     case 'GET /api/booking':
@@ -266,6 +274,7 @@ async function getState(request, env) {
   if (admin) {
     const { results } = await env.DB.prepare('SELECT * FROM bookings ORDER BY date, start_min').all();
     bookings = (results || []).map(fullBooking);
+    await forgetOldChats(env.DB);
   } else {
     // O site público só recebe os horários ocupados, sem nomes nem contactos.
     const { results } = await env.DB
@@ -285,6 +294,7 @@ async function getState(request, env) {
       bookings,
       version: await getVersion(env.DB),
       serverTime: Date.now(),
+      assistant: await agentIsOpen(env),
       ...(admin ? { stamps } : {}),
     })
   );
@@ -710,8 +720,8 @@ function dayLabel(date) {
 }
 
 // ---------- Assistente virtual ----------
-// Por agora só existe a conversa de teste, com sessão iniciada no painel e sem gravar marcações.
-// Não há nenhum caminho aberto para as clientes.
+// Há duas conversas: a de teste, no painel, que nunca grava marcações, e a do site,
+// que só responde enquanto a Gelsiane a tiver ligada. Desligada é o estado de origem.
 
 const AGENT_PROBLEMS = {
   chave: 'A chave da IA não foi aceite. Confirma-a no Cloudflare.',
@@ -731,12 +741,14 @@ const clock = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${Strin
 const agentModel = (env) => env.AI_MODEL || DEFAULT_MODEL;
 
 // Os dias vão escritos por extenso, para a IA não ter de fazer contas ao calendário.
-function agentContext() {
+function agentContext(channel) {
   const now = lisbonNow();
   const days = Array.from({ length: 14 }, (_, i) => addDays(now.date, i));
   return `Agora são ${clock(now.minutes)} de ${dayLabel(now.date)} de ${now.date.slice(0, 4)}, hora de Portugal. Próximos dias: ${days
     .map((d, i) => `${i === 0 ? 'hoje, ' : i === 1 ? 'amanhã, ' : ''}${dayLabel(d)} = ${d}`)
-    .join('; ')}. Só há marcações até ${addDays(now.date, MAX_DAYS_AHEAD)}.`;
+    .join('; ')}. Só há marcações até ${addDays(now.date, MAX_DAYS_AHEAD)}.${
+    channel === 'assistente_site' ? ' O site já te apresentou como assistente virtual: não repitas a apresentação.' : ''
+  }`;
 }
 
 async function freeSlots(db, wanted, from, days) {
@@ -784,7 +796,7 @@ async function agentServices(db) {
   };
 }
 
-function agentTools(env, { channel, origin, dryRun }) {
+function agentTools(env, { channel, origin, dryRun, limitKey = null }) {
   return async (name, input) => {
     if (name === 'ver_servicos') return agentServices(env.DB);
     if (name === 'ver_horas_livres') return freeSlots(env.DB, input.servico, input.data_inicio, input.dias);
@@ -792,33 +804,50 @@ function agentTools(env, { channel, origin, dryRun }) {
       const done = await placeBooking(
         env,
         { name: input.nome, phone: input.telemovel, service: input.servico, date: input.data, time: input.hora, notes: input.observacoes },
-        { source: channel, dryRun }
+        { source: channel, dryRun, limitKey }
       );
       if (done.error) return { error: done.error };
       const { manageToken, ...booking } = done.booking;
       return {
-        event: booking,
+        event: { ...booking, ...(manageToken ? { link: `${origin}/gerir?token=${manageToken}` } : {}) },
         data: {
           estado: 'pedido registado, por confirmar pela Gelsiane',
           servico: booking.service,
           dia: dayLabel(booking.date),
           hora: booking.time,
-          ...(manageToken ? { link_para_ver_ou_cancelar: `${origin}/gerir?token=${manageToken}` } : {}),
+          nota: 'Por baixo da tua resposta aparece um botão para a cliente ver ou cancelar o pedido.',
         },
       };
     }
-    if (!dryRun) {
-      await addNotification(env.DB, {
-        id: randomToken().slice(0, 16),
-        type: 'agent_handoff',
-        title: 'Uma cliente precisa de ti',
-        message: cleanText(input.resumo, 300),
-        createdAt: new Date().toISOString(),
-        read: false,
-      });
-    }
-    return { data: { estado: 'A Gelsiane foi avisada.' } };
+    // No site ninguém sabe o contacto de quem escreve: é a cliente que tem de falar com a Gelsiane.
+    return {
+      data: {
+        estado: 'A Gelsiane não vê esta conversa. Diz à cliente que fale com ela pelo WhatsApp, no botão que aparece por baixo da tua resposta.',
+      },
+    };
   };
+}
+
+async function agentIsOpen(env) {
+  return Boolean(env.ANTHROPIC_API_KEY) && (await loadSettings(env.DB, ['assistant'])).assistant === true;
+}
+
+// Fica fora do gravar geral do painel, para um telemóvel com dados antigos não a voltar a ligar.
+async function switchAgent(request, env) {
+  const body = await readJson(request, 200);
+  if (!body || typeof body.on !== 'boolean') return json({ error: 'Pedido inválido.' }, 400);
+  if (body.on && !env.ANTHROPIC_API_KEY) return json({ error: 'Falta guardar a chave da IA no Cloudflare.' }, 503);
+  await env.DB
+    .prepare(
+      "INSERT INTO settings (key, value, updated_at) VALUES ('assistant', ?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
+    )
+    .bind(JSON.stringify(body.on), Date.now())
+    .run();
+  return agentStatus(env);
+}
+
+function forgetOldChats(db) {
+  return db.prepare('DELETE FROM agent_chats WHERE updated_at < ?1').bind(Date.now() - AGENT_KEEP_MS).run();
 }
 
 async function agentStatus(env) {
@@ -830,6 +859,7 @@ async function agentStatus(env) {
   const rows = results || [];
   return json({
     ready: Boolean(env.ANTHROPIC_API_KEY),
+    open: await agentIsOpen(env),
     used: Number((rows.find((x) => x.day === today) || {}).messages) || 0,
     limit: AGENT_MAX_PER_DAY,
     monthCost: rows.reduce((sum, x) => sum + (Number(x.cost) || 0), 0),
@@ -838,54 +868,113 @@ async function agentStatus(env) {
 
 async function testAgent(request, env, url) {
   if (!env.ANTHROPIC_API_KEY) return json({ error: 'Falta guardar a chave da IA no Cloudflare.' }, 503);
+  const done = await agentTurn(request, env, url, { channel: 'teste', dryRun: true });
+  if (done.error) return json({ error: AGENT_PROBLEMS[done.code] || done.error }, done.status);
+  return json({ chat: done.chat, reply: done.reply, events: done.events });
+}
+
+async function siteAgent(request, env, url) {
+  if (!(await agentIsOpen(env))) return json({ error: 'A assistente está desligada. Podes marcar no formulário ou falar com a Gelsiane pelo WhatsApp.', closed: true }, 503);
+  const ip = `${clientIp(request)}|${env.ADMIN_PASSWORD || ''}`;
+  const n = await countAttempt(env.DB, 'booking_limits', 'key', await sha256Hex(`assistente|${ip}`), 'count', BOOKING_WINDOW_MS, Date.now());
+  if (n > AGENT_MAX_PER_IP) return json({ error: 'Já trocámos muitas mensagens nesta hora. Podes marcar no formulário ou falar com a Gelsiane pelo WhatsApp.' }, 429);
+  const done = await agentTurn(request, env, url, { channel: 'assistente_site', dryRun: false, limitKey: await sha256Hex(ip) });
+  if (done.error) {
+    if (done.code === 'chave' || done.code === 'credito') await warnOnce(env.DB, done.code);
+    return json({ error: done.error }, done.status);
+  }
+  // A cliente só recebe a resposta e o que precisa para continuar, nunca o que a IA consultou.
+  const booked = done.events.filter((e) => e.tool === 'criar_pedido' && e.ok).pop();
+  return json({
+    chat: done.chat,
+    reply: done.reply,
+    ...(booked ? { booking: { service: booked.result.service, day: dayLabel(booked.result.date), time: booked.result.time, link: booked.result.link } } : {}),
+    whatsapp: done.events.some((e) => e.tool === 'chamar_gelsiane'),
+  });
+}
+
+// Sem chave ou sem crédito a assistente cala-se: a Gelsiane fica a saber, uma vez por dia.
+async function warnOnce(db, code) {
+  const id = `assistente-${code}-${lisbonNow().date}`;
+  const { notifications } = await loadSettings(db, ['notifications']);
+  if (Array.isArray(notifications) && notifications.some((n) => n && n.id === id)) return;
+  await addNotification(db, { id, type: 'agent_problem', title: 'A assistente não está a responder', message: AGENT_PROBLEMS[code], createdAt: new Date().toISOString(), read: false });
+}
+
+// Uma mensagem, igual para o teste e para o site. Enquanto a IA responde, turns fica negativo:
+// assim duas mensagens ao mesmo tempo não fazem dois pedidos nem apagam parte da conversa.
+async function agentTurn(request, env, url, { channel, dryRun, limitKey }) {
+  const fail = (error, status, code) => ({ error, status, code });
   const body = await readJson(request, 5000);
   const message = body && typeof body.message === 'string' ? body.message.trim() : '';
-  if (!message || message.length > AGENT_MAX_CHARS) return json({ error: `Escreve uma mensagem até ${AGENT_MAX_CHARS} letras.` }, 400);
+  if (!message || message.length > AGENT_MAX_CHARS) return fail(`Escreve uma mensagem até ${AGENT_MAX_CHARS} letras.`, 400);
 
   const db = env.DB;
   let chat = null;
+  let turns = 0;
   if (body.chat) {
-    chat = TOKEN_RE.test(String(body.chat)) ? await db.prepare("SELECT * FROM agent_chats WHERE id = ?1 AND channel = 'teste'").bind(body.chat).first() : null;
-    if (!chat) return json({ error: 'Esta conversa já não existe. Começa outra.' }, 404);
-    if (chat.turns >= AGENT_MAX_PER_CHAT) return json({ error: 'Esta conversa já é longa. Começa outra.' }, 409);
+    chat = TOKEN_RE.test(String(body.chat)) ? await db.prepare('SELECT * FROM agent_chats WHERE id = ?1 AND channel = ?2').bind(body.chat, channel).first() : null;
+    if (!chat) return fail('Esta conversa já não existe. Começa outra.', 404);
+    turns = Math.abs(chat.turns);
+    if (turns >= AGENT_MAX_PER_CHAT) return fail('Esta conversa já é longa. Começa outra.', 409);
+    const wait = 'Espera pela resposta antes de mandar outra mensagem.';
+    if (chat.turns < 0 && chat.updated_at > Date.now() - AGENT_STUCK_MS) return fail(wait, 409);
+    const lock = await db
+      .prepare('UPDATE agent_chats SET turns = ?2, updated_at = ?3 WHERE id = ?1 AND turns = ?4 AND updated_at = ?5')
+      .bind(chat.id, -turns, Date.now(), chat.turns, chat.updated_at)
+      .run();
+    if (!lock.meta || lock.meta.changes !== 1) return fail(wait, 409);
   }
-  const day = lisbonNow().date;
-  const used = await db
-    .prepare('INSERT INTO agent_usage (day, messages) VALUES (?1, 1) ON CONFLICT(day) DO UPDATE SET messages = messages + 1 RETURNING messages AS n')
-    .bind(day)
-    .first();
-  if (Number(used && used.n) > AGENT_MAX_PER_DAY) return json({ error: 'O limite de mensagens de hoje acabou. Continua amanhã.' }, 429);
-  const spend = (cost) => db.prepare('UPDATE agent_usage SET cost = cost + ?2 WHERE day = ?1').bind(day, cost || 0);
+  const unlock = () => (chat ? db.prepare('UPDATE agent_chats SET turns = ?2 WHERE id = ?1').bind(chat.id, turns).run() : null);
 
-  let turn;
   try {
-    turn = await runTurn({
-      apiKey: env.ANTHROPIC_API_KEY,
-      model: agentModel(env),
-      history: chat ? safeParse(chat.messages, []) : [],
-      message,
-      context: agentContext(),
-      runTool: agentTools(env, { channel: 'teste', origin: url.origin, dryRun: true }),
-      ...(env.AI_FETCH ? { fetcher: env.AI_FETCH, retryMs: 0 } : {}),
-    });
-  } catch (error) {
-    if (!(error instanceof AgentError)) throw error;
-    console.error('assistente', error.code, error.message);
-    await spend(error.cost).run();
-    return json({ error: AGENT_PROBLEMS[error.code] || 'A IA não conseguiu responder. Tenta escrever de outra forma.' }, 502);
-  }
+    const day = lisbonNow().date;
+    const used = await db
+      .prepare('INSERT INTO agent_usage (day, messages) VALUES (?1, 1) ON CONFLICT(day) DO UPDATE SET messages = messages + 1 RETURNING messages AS n')
+      .bind(day)
+      .first();
+    if (Number(used && used.n) > AGENT_MAX_PER_DAY) {
+      await unlock();
+      return fail(dryRun ? 'O limite de mensagens de hoje acabou. Continua amanhã.' : 'A assistente já não responde mais hoje. Podes marcar no formulário ou falar com a Gelsiane pelo WhatsApp.', 429);
+    }
+    const spend = (cost) => db.prepare('UPDATE agent_usage SET cost = cost + ?2 WHERE day = ?1').bind(day, cost || 0).run();
 
-  const now = Date.now();
-  const id = chat ? chat.id : randomToken();
-  const messages = JSON.stringify(turn.messages);
-  const saved = await (chat
-    ? db.prepare('UPDATE agent_chats SET messages = ?2, turns = turns + 1, updated_at = ?3 WHERE id = ?1 AND turns = ?4').bind(id, messages, now, chat.turns)
-    : db.prepare("INSERT INTO agent_chats (id, channel, messages, turns, updated_at) VALUES (?1, 'teste', ?2, 1, ?3)").bind(id, messages, now)
-  ).run();
-  await spend(turn.cost).run();
-  await db.prepare('DELETE FROM agent_chats WHERE updated_at < ?1').bind(now - AGENT_KEEP_MS).run();
-  if (!saved.meta || saved.meta.changes !== 1) return json({ error: 'Espera pela resposta antes de mandar outra mensagem.' }, 409);
-  return json({ chat: id, reply: turn.reply, events: turn.events });
+    let turn;
+    try {
+      turn = await runTurn({
+        apiKey: env.ANTHROPIC_API_KEY,
+        model: agentModel(env),
+        history: chat ? safeParse(chat.messages, []) : [],
+        message,
+        context: agentContext(channel),
+        runTool: agentTools(env, { channel, origin: url.origin, dryRun, limitKey }),
+        ...(env.AI_FETCH ? { fetcher: env.AI_FETCH, retryMs: 0 } : {}),
+      });
+    } catch (error) {
+      if (!(error instanceof AgentError)) throw error;
+      console.error('assistente', error.code, error.message);
+      await spend(error.cost);
+      await unlock();
+      return fail(
+        dryRun ? 'A IA não conseguiu responder. Tenta escrever de outra forma.' : 'Não consegui responder agora. Tenta outra vez, marca no formulário ou fala com a Gelsiane pelo WhatsApp.',
+        502,
+        error.code
+      );
+    }
+
+    const id = chat ? chat.id : randomToken();
+    const messages = JSON.stringify(turn.messages);
+    await (chat
+      ? db.prepare('UPDATE agent_chats SET messages = ?2, turns = ?4, updated_at = ?3 WHERE id = ?1').bind(id, messages, Date.now(), turns + 1)
+      : db.prepare('INSERT INTO agent_chats (id, channel, messages, turns, updated_at) VALUES (?1, ?4, ?2, 1, ?3)').bind(id, messages, Date.now(), channel)
+    ).run();
+    await spend(turn.cost);
+    await forgetOldChats(db);
+    return { chat: id, reply: turn.reply, events: turn.events };
+  } catch (error) {
+    await unlock();
+    throw error;
+  }
 }
 
 // ---------- Regras de horário ----------
