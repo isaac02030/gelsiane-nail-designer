@@ -3,7 +3,7 @@
    Carregado antes do admin.js: só define funções. */
 
 const ASSISTANT_IDEAS = ['Olá! Quanto custa a fibra?', 'Tens vaga na sexta à tarde?', 'Sou alérgica a gel, posso fazer?', 'Quero cancelar a minha marcação'];
-const HANDOFF_REASONS = { pediu_para_falar: 'pediu para falar contigo', alterar_ou_cancelar: 'quer alterar ou cancelar', saude: 'assunto de saúde', orcamento: 'orçamento', reclamacao: 'reclamação', outra_duvida: 'dúvida que ela não sabe responder' };
+const HANDOFF_REASONS = { pediu_para_falar: 'pediu para falar contigo', confirmar_marcacao: 'quer confirmar uma marcação já feita', alterar_ou_cancelar: 'quer alterar ou cancelar', saude: 'assunto de saúde', orcamento: 'orçamento', reclamacao: 'reclamação', outra_duvida: 'dúvida que ela não sabe responder' };
 let assistant = { chat: null, lines: [], busy: false, status: null, draft: '' };
 
 function assistantNote(e) {
