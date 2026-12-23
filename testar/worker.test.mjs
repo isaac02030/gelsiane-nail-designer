@@ -50,19 +50,6 @@ function createDb() {
       });
       return { meta: { changes: 1 } };
     }
-    if (text.startsWith('INSERT INTO admin_login_limits')) {
-      const row = limits.find((item) => item.ip === args[0]);
-      if (row) {
-        row.failures = 1;
-        row.window_start = args[1];
-      } else limits.push({ ip: args[0], failures: 1, window_start: args[1] });
-      return { meta: { changes: 1 } };
-    }
-    if (text.startsWith('UPDATE admin_login_limits SET failures = failures + 1')) {
-      const row = limits.find((item) => item.ip === args[0]);
-      if (row) row.failures += 1;
-      return { meta: { changes: row ? 1 : 0 } };
-    }
     if (text.startsWith('DELETE FROM admin_login_limits')) {
       for (let i = limits.length - 1; i >= 0; i -= 1) {
         if (limits[i].ip === args[0]) limits.splice(i, 1);
@@ -95,9 +82,11 @@ function createDb() {
       const row = sessions.find((item) => item.token_hash === args[0]);
       return row ? [row] : [];
     }
-    if (text.startsWith('SELECT failures, window_start FROM admin_login_limits')) {
-      const row = limits.find((item) => item.ip === args[0]);
-      return row ? [row] : [];
+    if (text.startsWith('INSERT INTO admin_login_limits')) {
+      let row = limits.find((item) => item.ip === args[0]);
+      if (!row) limits.push((row = { ip: args[0], failures: 0, window_start: args[1] }));
+      row.failures += 1;
+      return [{ n: row.failures }];
     }
     if (text.startsWith('SELECT id, date, time, duration, status')) {
       return bookings
