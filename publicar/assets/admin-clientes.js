@@ -75,7 +75,7 @@
     return url.href;
   }
 
-  const bookingLink = () => new URL('../marcar.html', location.href).href;
+  const bookingLink = (b) => bookingPage(b.service);
 
   function openWa(b, message) {
     const text = message ? `?text=${encodeURIComponent(message)}` : '';
@@ -112,19 +112,19 @@
       key: 'cancelamento',
       label: 'Cancelamento',
       text: (b) =>
-        `Olá ${b.name}, vou precisar de cancelar a tua marcação de ${b.service} para ${friendlyDate(b.date)} às ${b.time}. Lamento o incómodo. Se quiseres escolher outro horário, podes fazê-lo aqui: ${bookingLink()}`,
+        `Olá ${b.name}, vou precisar de cancelar a tua marcação de ${b.service} para ${friendlyDate(b.date)} às ${b.time}. Lamento o incómodo. Se quiseres escolher outro horário, podes fazê-lo aqui: ${bookingLink(b)}`,
     },
     {
       key: 'falta',
       label: 'Cliente faltou',
       text: (b) =>
-        `Olá ${b.name}! Estava à tua espera para a marcação de ${b.service} (${friendlyDate(b.date)} às ${b.time}). Está tudo bem? Se quiseres marcar outro dia, podes escolher o horário aqui: ${bookingLink()}`,
+        `Olá ${b.name}! Estava à tua espera para a marcação de ${b.service} (${friendlyDate(b.date)} às ${b.time}). Está tudo bem? Se quiseres marcar outro dia, podes escolher o horário aqui: ${bookingLink(b)}`,
     },
     {
       key: 'agradecimento',
       label: 'Agradecimento',
       text: (b) =>
-        `Olá ${b.name}! Obrigada pela tua visita! 💕 Espero que gostes muito das unhas. Quando quiseres marcar a próxima, é só escolher o horário aqui: ${bookingLink()}`,
+        `Olá ${b.name}! Obrigada pela tua visita! 💕 Espero que gostes muito das unhas. Quando quiseres marcar a próxima, é só escolher o horário aqui: ${bookingLink(b)}`,
     },
   ];
 
@@ -214,9 +214,11 @@
     const telHref = esc(phone.replace(/[^\d+]/g, ''));
     const missed = list().filter((x) => x !== b && x.status === 'Faltou' && samePhone(x.phone, b.phone)).length;
 
+    const deposit = b.deposit && b.deposit.status === 'recebido' ? Number(b.deposit.amount) || 0 : 0;
+    const notes = clientNotes(b);
     const canFinish = !cancelled && !finished && started;
     const price = Number(b.price);
-    const paidDefault = Number.isFinite(price) && b.price !== null && b.price !== '' ? price : '';
+    const paidDefault = Number.isFinite(price) && b.price !== null && b.price !== '' ? Math.max(0, price - deposit) : '';
 
     const actions = [];
     if (b.status === 'Pendente') actions.push(actionButton('confirm', 'Confirmar + WhatsApp', true));
@@ -251,12 +253,14 @@
         <button type="button" class="dialog-x" data-ficha-close aria-label="Fechar">×</button>
       </div>
       <dl class="client-facts">${facts.join('')}</dl>
+      ${notes ? `<p class="client-alerta"><b>Notas:</b> ${esc(notes)}</p>` : ''}
+      ${b.clientMessage ? `<p class="client-alerta recado"><b>Escreveu no pedido:</b> ${esc(b.clientMessage)}</p>` : ''}
       ${missed ? `<p class="client-warning">Esta cliente já faltou ${missed === 1 ? '1 vez' : `${missed} vezes`}.</p>` : ''}
       <section class="client-block">
         <h3>Marcação</h3>
         ${canFinish ? `<div class="client-done">
           <div class="field">
-            <label for="clientPaid">Valor recebido (€)</label>
+            <label for="clientPaid">${deposit ? `Falta receber (€), já com o sinal de ${money(deposit)} descontado` : 'Valor recebido (€)'}</label>
             <input id="clientPaid" type="number" min="0" max="10000" step="0.5" inputmode="decimal" value="${paidDefault}">
           </div>
           <p class="step-help" id="payHelp">Toca na forma de pagamento para concluir:</p>
@@ -264,7 +268,8 @@
         </div>` : ''}
         ${actions.length ? `<div class="client-actions">${actions.join('')}</div>` : '<p class="step-help">Esta marcação foi cancelada. A hora já está livre no site.</p>'}
       </section>
-      <div class="client-contact client-block">${contact}</div>
+      ${depositHtml(b, cancelled, finished)}
+      <div class="client-contact client-block">${contact}<button type="button" class="button button-outline" data-ficha-act="again">Marcar outra vez</button></div>
       <section class="client-block">
         <h3>Mensagem pronta</h3>
         <div class="field">
@@ -286,11 +291,38 @@
         </div>
         <button type="button" class="button button-outline" data-ficha-notes>Guardar notas</button>
       </section>
-      <div id="clientError" class="form-message" aria-live="polite"></div>`;
+      <details class="client-block client-more">
+        <summary>Corrigir ou apagar dados</summary>
+        ${cancelled || finished ? '' : `<div class="field"><label for="fixName">Nome</label><input id="fixName" type="text" maxlength="80" value="${esc(b.name)}"></div>
+        <div class="field"><label for="fixPhone">Telemóvel</label><input id="fixPhone" type="tel" inputmode="tel" maxlength="30" value="${esc(phone)}"></div>
+        <div class="field"><label for="fixService">Serviço</label><select id="fixService"><option value="">${esc(b.service)} (como está)</option>${services.map((s, i) => `<option value="${i}">${esc(s.name)} · ${durationText(s.duration)} · ${priceText(s.price)}</option>`).join('')}</select></div>
+        <button type="button" class="button button-outline" data-ficha-act="fix">Guardar correção</button>`}
+        <p class="step-help">Se a cliente pedir para apagar os dados dela, o nome, o telemóvel e as notas desaparecem de todas as marcações passadas. Os valores ficam na Caixa.</p>
+        <button type="button" class="small-action" data-ficha-act="erase">Apagar os dados desta cliente</button>
+      </details>
+      <div id="clientError" class="form-message" role="alert"></div>`;
 
-    dialog.querySelector('#clientNotes').value = draftNotes ?? clientNotes(b);
+    dialog.querySelector('#clientNotes').value = draftNotes ?? notes;
     dialog.querySelector('#clientTemplate').value = defaultTemplate(b);
     fillMessage();
+  }
+
+  function depositHtml(b, cancelled, finished) {
+    if (!b.deposit && (!depositSetting.on || cancelled || finished)) return '';
+    const amount = money(Number(b.deposit ? b.deposit.amount : depositSetting.amount) || 0);
+    const status = b.deposit ? b.deposit.status : '';
+    const text = { '': 'Ainda não pediste sinal.', pedido: `Pediste ${amount}. Confere na app do banco antes de marcar como recebido.`, recebido: `Recebeste ${amount}.`, devolvido: `Devolveste ${amount}.`, retido: `${amount} ficaram retidos.` }[status];
+    const over = cancelled || b.status === 'Faltou';
+    const buttons = [];
+    if (!status && !over) buttons.push(actionButton('dep-ask', `Pedir ${amount} + WhatsApp`));
+    if ((!status || status === 'pedido') && !over && !finished) buttons.push(actionButton('dep-got', `Recebi ${amount}`, status === 'pedido'));
+    if (status === 'recebido' && b.status !== 'Concluída') buttons.push(actionButton('dep-back', 'Devolvi'));
+    if (status === 'recebido' && over) buttons.push(actionButton('dep-keep', 'Fico com o sinal'));
+    return `<section class="client-block"><h3>Sinal</h3><p class="step-help">${text || ''}</p>${buttons.length ? `<div class="client-actions">${buttons.join('')}</div>` : ''}</section>`;
+  }
+
+  function depositMessage(b) {
+    return `Olá ${b.name}! Para confirmar ${b.service}, ${friendlyDate(b.date)} às ${b.time}, peço um sinal de ${money(depositSetting.amount)} por MB Way para este número. O valor é descontado no preço final. Se cancelares com 4 horas ou mais, devolvo o sinal ou passo-o para outra data. Com menos de 4 horas, ou se faltares, o sinal fica retido, sem prejuízo dos direitos que a lei te dá. Se for eu a cancelar, devolvo-te o sinal. Aceitas estas condições?`;
   }
 
   function fillMessage() {
@@ -377,6 +409,64 @@
       return;
     }
 
+    if (action === 'again') {
+      dialog.close();
+      openBulk(b);
+      return;
+    }
+
+    if (action.startsWith('dep-')) {
+      const status = { 'dep-ask': 'pedido', 'dep-got': 'recebido', 'dep-back': 'devolvido', 'dep-keep': 'retido' }[action];
+      if (action === 'dep-ask') openWa(b, depositMessage(b));
+      b.deposit = { amount: Number(b.deposit ? b.deposit.amount : depositSetting.amount) || 0, status, at: new Date().toISOString() };
+      refreshViews();
+      renderFicha();
+      toast({ pedido: 'WhatsApp aberto com o pedido do sinal.', recebido: 'Sinal registado. Já podes confirmar a marcação.', devolvido: 'Registado como devolvido.', retido: 'Registado: o sinal ficou retido.' }[status]);
+      return;
+    }
+
+    if (action === 'fix') {
+      const name = dialog.querySelector('#fixName').value.trim();
+      const phone = dialog.querySelector('#fixPhone').value.trim();
+      const chosen = dialog.querySelector('#fixService').value;
+      if (name.length < 2) return showFichaError('Escreve o nome.');
+      if (phone && !PHONE_RE.test(phone)) return showFichaError('Confirma o telemóvel.');
+      b.name = name;
+      b.phone = phone;
+      if (chosen !== '') {
+        const s = services[Number(chosen)];
+        b.service = s.name;
+        b.price = Number(s.price);
+        b.duration = Number(s.duration) || 60;
+      }
+      refreshViews();
+      renderFicha();
+      toast('Dados corrigidos.');
+      return;
+    }
+
+    if (action === 'erase') {
+      const today = iso(new Date());
+      const mine = list().filter((x) => x === b || samePhone(x.phone, b.phone));
+      if (mine.some((x) => x.date >= today && !isCancelled(x) && !isFinished(x))) {
+        return showFichaError('Esta cliente ainda tem marcações por fazer. Cancela-as ou conclui-as primeiro.');
+      }
+      if (!window.confirm(`Apagar o nome, o telemóvel e as notas de ${b.name}? Não dá para voltar atrás.`)) return;
+      const ids = new Set(mine.map((x) => String(x.id)));
+      for (const x of mine) {
+        x.name = 'Dados apagados';
+        x.phone = '';
+        x.manageToken = makeAdminToken();
+        x.erased = true;
+        for (const key of ['clientNotes', 'notesAt', 'clientMessage', 'remindedFor']) delete x[key];
+      }
+      notifications = notifications.filter((n) => !ids.has(String(n.bookingId)));
+      dialog.close();
+      refreshViews();
+      toast('Dados da cliente apagados.');
+      return;
+    }
+
     if (action === 'edit') {
       dialog.close();
       openEditBooking(b);
@@ -395,7 +485,8 @@
         return;
       }
       b.status = 'Concluída';
-      b.paidAmount = Math.round(amount * 100) / 100;
+      // paidAmount é o total do atendimento, com o sinal incluído.
+      b.paidAmount = Math.round((amount + (b.deposit && b.deposit.status === 'recebido' ? Number(b.deposit.amount) || 0 : 0)) * 100) / 100;
       b.paymentMethod = method;
       b.completedAt = new Date().toISOString();
       refreshViews();
@@ -446,6 +537,7 @@
             <thead><tr><th>Nome</th><th>Telemóvel</th><th>Serviço</th><th>Dia</th><th>Hora</th><th>Estado</th><th><span class="visually-hidden">Remover</span></th></tr></thead>
             <tbody id="bulkRows"></tbody>
           </table>
+          <datalist id="knownClients"></datalist>
         </div>
         <button type="button" class="small-action bulk-add-row" data-bulk-add-row>+ Mais uma cliente</button>
         <div id="bulkError" class="form-message bulk-error" aria-live="polite"></div>
@@ -457,6 +549,9 @@
     document.body.appendChild(dialog);
     dialog.addEventListener('click', onBulkClick);
     dialog.querySelector('#bulkForm').addEventListener('submit', saveBulk);
+    dialog.addEventListener('change', (e) => {
+      if (e.target.name === 'name') fillKnown(e.target.closest('tr'));
+    });
     return dialog;
   }
 
@@ -465,7 +560,7 @@
       .map((s, i) => `<option value="${i}">${esc(s.name)} · ${durationText(s.duration) || formatDuracao(60)} · ${priceText(s.price)}</option>`)
       .join('');
     return `<tr>
-      <td data-label="Nome"><input name="name" type="text" maxlength="80" autocomplete="off" aria-label="Nome"></td>
+      <td data-label="Nome"><input name="name" type="text" maxlength="80" autocomplete="off" list="knownClients" aria-label="Nome"></td>
       <td data-label="Telemóvel"><input name="phone" type="tel" inputmode="tel" maxlength="30" autocomplete="off" aria-label="Telemóvel"></td>
       <td data-label="Serviço"><select name="service" aria-label="Serviço"><option value="">Escolher…</option>${options}</select></td>
       <td data-label="Dia"><input name="date" type="date" min="${iso(new Date())}" value="${esc(date || '')}" aria-label="Dia"></td>
@@ -482,12 +577,27 @@
     body.insertAdjacentHTML('beforeend', bulkRowHtml(date));
   }
 
-  function openBulk() {
+  // Cliente que já veio: o telemóvel e o serviço de sempre ficam preenchidos.
+  let known = [];
+  function fillKnown(tr) {
+    const name = plainText(tr.querySelector('[name="name"]').value).trim();
+    const same = known.filter((c) => plainText(c.name).trim() === name);
+    if (same.length !== 1) return;
+    const phone = tr.querySelector('[name="phone"]');
+    const service = tr.querySelector('[name="service"]');
+    if (!phone.value) phone.value = same[0].phone || '';
+    const index = services.findIndex((s) => s.name === same[0].usual);
+    if (!service.value && index >= 0) service.value = String(index);
+  }
+
+  function openBulk(from) {
     if (!Array.isArray(services) || !services.length) {
       toast('Primeiro adiciona os serviços em «Serviços e preços».');
       return;
     }
     const dialog = ensureBulk();
+    known = clientList();
+    dialog.querySelector('#knownClients').innerHTML = known.map((c) => `<option value="${esc(c.name)}">${esc(c.phone || '')}</option>`).join('');
     dialog.querySelector('#bulkRows').innerHTML = '';
     dialog.querySelector('#bulkError').textContent = '';
     // No telemóvel é quase sempre uma cliente de cada vez.
@@ -495,6 +605,16 @@
     dialog.querySelector('#bulkDialogTitle').textContent = phone ? 'Nova marcação' : 'Adicionar clientes';
     for (let i = 0; i < (phone ? 1 : 3); i++) addBulkRow();
     dialog.showModal();
+    if (from) {
+      const row = dialog.querySelector('#bulkRows tr');
+      const client = known.find((c) => c.key === (validPhoneKey(from.phone) || `nome:${plainText(from.name).trim()}`));
+      const index = services.findIndex((s) => s.name === (client ? client.usual : from.service));
+      row.querySelector('[name="name"]').value = from.name;
+      row.querySelector('[name="phone"]').value = from.phone || '';
+      if (index >= 0) row.querySelector('[name="service"]').value = String(index);
+      row.querySelector('[name="date"]').focus();
+      return;
+    }
     dialog.querySelector('[name="name"]').focus();
   }
 
@@ -637,6 +757,12 @@
   document.addEventListener('click', (e) => {
     const target = e.target instanceof Element ? e.target : null;
     if (!target) return;
+    const again = target.closest('[data-remarcar]');
+    if (again) {
+      const b = findBooking(again.dataset.remarcar);
+      if (b) openBulk(b);
+      return;
+    }
     if (target.closest('[data-bulk-add]')) {
       e.preventDefault();
       openBulk();

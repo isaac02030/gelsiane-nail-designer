@@ -1,3 +1,6 @@
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('fontes/cormorant.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 400 700; font-display: swap; src: url('fontes/cormorant-italico.woff2') format('woff2'); }
+@font-face { font-family: 'Manrope'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('fontes/manrope.woff2') format('woff2'); }
 /* Visual novo da área da Gelsiane: fundo preto, dourado e letras do site novo.
    Este arquivo só é carregado por admin/index.html, depois de style.css. */
 
@@ -699,4 +702,37 @@ button.hoje-info { flex: 1; min-height: 48px; padding: 0; border: 0; background:
   .block-form > input, .block-form > select, .block-form > button { width: 100%; min-height: 48px; box-sizing: border-box; }
   .block-form label, .photo-edit-card label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; }
   .calendar-date-control input { min-height: 44px; font-size: 16px; }
+}
+
+/* ---------- Clientes, Caixa, sinal e fotografias ---------- */
+.visually-hidden, .block-form > input.visually-hidden { position: absolute; width: 1px; min-height: 0; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.clientes-filtros { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin-bottom: 18px; }
+.clientes-filtros input, .clientes-filtros select { min-height: 48px; padding: 0 12px; border: 1px solid var(--line); background: var(--gn-bg); color: var(--gn-text); font-size: 16px; box-sizing: border-box; width: 100%; }
+.caixa-mes { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.caixa-mes h2 { margin: 0; font: 500 26px/1.2 'Cormorant Garamond', Georgia, serif; }
+.caixa-mes h2::first-letter { text-transform: uppercase; }
+.admin-toast { pointer-events: none; }
+.caixa-mes button { min-width: 48px; min-height: 48px; }
+.caixa-mes button:disabled { opacity: 0.35; }
+.caixa-total { display: grid; gap: 4px; margin: 16px 0 24px; padding: 22px 20px; background: var(--gn-panel); border-left: 2px solid var(--gold); }
+.caixa-total strong { font: 500 46px/1.1 'Cormorant Garamond', Georgia, serif; color: var(--gn-text); }
+.caixa-total span, .caixa-total small { font-size: 14px; color: var(--muted); }
+.caixa-linha { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+.caixa-sinal { margin-top: 28px; }
+.caixa-ligar { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 16px; }
+.link-button { padding: 8px 0; border: 0; background: none; color: var(--gold); font: inherit; text-decoration: underline; }
+.hoje-recado, .hoje-sinal { color: var(--gold) !important; }
+.client-alerta { margin: 12px 0 0; padding: 12px 14px; border-left: 3px solid #d98a5b; background: rgba(217, 138, 91, 0.12); font-size: 15px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.client-alerta.recado { border-color: var(--gold); background: rgba(184, 144, 104, 0.1); }
+.client-more summary { min-height: 48px; line-height: 48px; cursor: pointer; font-size: 15px; }
+.client-more .small-action { min-height: 48px; }
+.photo-edit-card.is-off img { opacity: 0.45; }
+.photo-edit-card b { display: block; margin: 8px 0; font-size: 14px; overflow-wrap: anywhere; }
+.photo-actions { display: grid; gap: 6px; }
+.photo-actions .small-action { min-height: 44px; }
+.photo-actions small { min-height: 44px; display: grid; align-items: center; color: var(--gold); }
+@media (max-width: 640px) {
+  .clientes-filtros { grid-template-columns: 1fr; }
+  .admin-bottom { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .admin-bottom button { font-size: 12px; }
 }

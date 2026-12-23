@@ -1,6 +1,6 @@
 # Site da Gelsiane Nail Designer: onde paramos
 
-Última atualização: 2026-12-22
+Última atualização: 2026-12-23
 
 ## O projeto
 
@@ -16,7 +16,7 @@
 - A raiz pode ter cópias antigas de alguns arquivos (por exemplo `assets/`, `admin/`). As mudanças de 2026-12-06 foram feitas só em `publicar/`.
 - Painel:
   - `publicar/admin/index.html` carrega os CSS e JS com `?v=` no final do nome.
-  - `publicar/admin/sw.js` guarda cópias do painel no celular. O nome da cache está em `CACHE` (hoje `gelsiane-admin-v9`).
+  - `publicar/admin/sw.js` guarda cópias do painel no celular. O nome da cache está em `CACHE` (hoje `gelsiane-admin-v10`).
   - `publicar/assets/admin-hoje.js` tem o ecrã «Hoje», a linha do tempo da agenda e o menu de baixo. É carregado antes do `admin.js`.
   - `publicar/assets/admin.js` é o painel principal (código compactado em poucas linhas).
   - `publicar/assets/admin-clientes.js` e `publicar/assets/admin-clientes.css` têm a ficha da cliente e a tabela "Adicionar clientes".
@@ -39,7 +39,7 @@
 - `normalizePhone` agora aceita números com `+` ou `00`, além dos portugueses.
 - Publicado: deploy `88a3710b` em Production. A versão anterior, `0d0c8289`, continua no Cloudflare para voltar atrás se for preciso.
 
-## Feito em 2026-12-22 (no ramo `claude/gifted-babbage-e5i41q`, ainda não publicado)
+## Feito em 2026-12-22 (já publicado)
 
 - Privacidade: o link da cliente (`/api/booking`) só devolve serviço, preço, duração, dia, hora e estado. Antes levava também as notas da Gelsiane e o valor pago.
 - O servidor aplica as regras do site: 3 horas de antecedência (com 15 minutos de folga para quem demora a preencher) e 30 dias no máximo.
@@ -49,19 +49,35 @@
 - Telemóvel primeiro (a Gelsiane usa o painel sobretudo no telemóvel): testar sempre a 320, 360, 390 e 430 px, com alvos de 44 px ou mais. Janelas em ecrã inteiro, conclusão com um toque na forma de pagamento, uma marcação nova de cada vez.
 - Menu de baixo com nomes no telemóvel. Preços com cêntimos deixam de ser arredondados.
 - Testes: `node --test testar/*.mjs`.
-- Próximas etapas do conselho: Caixa; Clientes com aviso de manutenção; orçamento por foto pelo WhatsApp. O conselho está em `.claude/skills/conselho-gelsiane`.
+- O conselho está em `.claude/skills/conselho-gelsiane`.
+
+## Feito em 2026-12-23 (no ramo `claude/gifted-babbage-e5i41q`, ainda não publicado)
+
+- Segurança: fechada a falha do `?servico=` nas páginas antigas; cabeçalho CSP (não usar scripts dentro do HTML); limites a pedidos e a tentativas de entrada; dois aparelhos já não apagam as alterações um do outro (`stamps`, `settingConflicts`).
+- Site: `index.html` usa `assets/site.css` e `assets/site.js`. `gerir.html` usa `assets/gerir.js` (o cancelamento pela cliente não funcionava). `servicos/galeria/contacto/marcar.html`, `app.js` e `sync.js` foram retirados; os endereços antigos são redirecionados pelo servidor.
+- Marcação: próximas horas livres, erros junto do campo, observações guardadas em `clientMessage`, ecrã final com link para gerir. Preço e duração vêm sempre da lista de serviços do servidor.
+- Letras em `assets/fontes` (sem Google Fonts) e fotografias leves `*-520.webp` e `*-900.webp`.
+- Painel: ecrãs Clientes e Caixa e cópia de segurança em `assets/admin-gestao.js`; «Ficou por fechar» em Hoje; notas no topo da ficha; corrigir ou apagar dados da cliente; aviso antes de gravar por cima de outra marcação.
+- Fotografias: guardadas na tabela `photos` (`/api/fotos`); a ordem da galeria está em `gallery_home`.
+- Sinal: manual e **desligado de origem** (Caixa, «Usar o sinal»). O campo `deposit` guarda `amount` e `status` (pedido, recebido, devolvido, retido). `paidAmount` inclui o sinal.
+- Campos novos nas marcações: `clientMessage`, `createdAt`, `deposit`, `erased`.
+
+## Por decidir
+
+- Sinal: ligar só depois de falar com a contabilista. Automático mais tarde (ifthenpay) se compensar.
+- IA no WhatsApp e no Instagram: por fases. Primeiro a resposta automática gratuita com o link do site, depois um simulador privado, depois o Instagram oficial e só no fim o WhatsApp com um número novo. A IA cria apenas pedidos «Por confirmar». Nunca usar robôs não oficiais.
+- Livro de Reclamações: pôr o link no rodapé quando a Gelsiane confirmar o registo.
 
 ## Como publicar (Windows/PowerShell)
 
-- O `npx` normal (npx.ps1) é bloqueado pelo PowerShell deste computador. Use `npx.cmd`:
-  - Publicar: `$env:CI='1'; npx.cmd --yes wrangler pages deploy`
-  - Conferir: `npx.cmd --yes wrangler pages deployment list --project-name gelsiane`
+- Primeiro juntar as alterações ao `main` no GitHub. Depois, uma linha de cada vez:
+  - `cd $HOME\gelsiane-site-novo`
+  - `git pull`
+  - `npx.cmd --yes wrangler pages deploy --branch main`
+- Usar `npx.cmd`: o `npx` normal é bloqueado pelo PowerShell deste computador.
 - O wrangler já tem sessão iniciada na conta onde está o projeto.
-- Os avisos de git ("ambiguous argument HEAD", "uncommitted changes") não atrapalham. A pasta é um repositório git, mas ainda não tem nenhum commit.
 
 ## Pendente / próximos passos
 
-1. Testar no navegador: abrir uma ficha com uma marcação de verdade, enviar uma mensagem pronta, marcar Concluída e Faltou, e usar "+ Adicionar clientes" com uma linha de teste (depois apagar).
-2. Se o painel estiver instalado no celular, fechar e abrir de novo para pegar a versão nova.
-3. Sugestão: fazer um primeiro commit no git para ter um ponto seguro para voltar.
-4. Continuar a melhorar o site mantendo o custo perto de zero (plano gratuito do Cloudflare Pages).
+1. Se o painel estiver instalado no celular, fechar e abrir de novo para pegar a versão nova.
+2. Continuar a melhorar o site mantendo o custo perto de zero (plano gratuito do Cloudflare Pages).

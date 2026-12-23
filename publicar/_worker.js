@@ -2,8 +2,17 @@
 // Guarda serviços, horários, bloqueios, fotos e marcações numa base de dados D1
 // ligada ao projeto com o nome DB. A senha da área fica na variável secreta ADMIN_PASSWORD.
 
-const SETTINGS_KEYS = ['services', 'hours', 'blocks', 'exceptions', 'gallery', 'custom_photos', 'notifications'];
-const PUBLIC_SETTINGS = ['services', 'hours', 'blocks', 'exceptions', 'gallery', 'custom_photos'];
+const SETTINGS_KEYS = ['services', 'hours', 'blocks', 'exceptions', 'gallery_home', 'deposit', 'notifications'];
+const PUBLIC_SETTINGS = ['services', 'hours', 'blocks', 'exceptions', 'gallery_home'];
+// Com dois aparelhos abertos, nenhum grava por cima do que o outro mudou.
+const VERSIONED_SETTINGS = ['services', 'hours', 'blocks', 'exceptions', 'gallery_home', 'deposit'];
+const MAX_PHOTO_CHARS = 1500000;
+const MAX_PHOTOS = 60;
+const PHOTO_RE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/;
+// Pedidos de marcação: por ligação à internet, numa hora, e por telemóvel, em aberto.
+const BOOKING_WINDOW_MS = 60 * 60 * 1000;
+const BOOKING_MAX_PER_IP = 10;
+const BOOKING_MAX_PENDING = 3;
 const MAX_SETTING_CHARS = 900000;
 const MAX_BODY_CHARS = 4000000;
 const MAX_BOOKINGS_PER_SAVE = 5000;
@@ -27,7 +36,7 @@ const SESSION_REFRESH_MS = 24 * 60 * 60 * 1000;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_FAILURES = 5;
 const ADMIN_MARK = 'X-Gelsiane-Admin';
-// Igual ao horário padrão do site (WEEK no app.js), usado enquanto a Gelsiane não gravar outro.
+// Igual ao horário padrão do site (OPENING_HOURS no site.js), usado enquanto a Gelsiane não gravar outro.
 const DEFAULT_HOURS = {
   0: null,
   1: ['10:00', '19:00'],
@@ -48,6 +57,31 @@ const PRIVATE_PATHS = [
   /^\/wrangler\.toml$/i,
 ];
 
+// Serviços usados enquanto a Gelsiane não gravar a lista no painel.
+const DEFAULT_SERVICES = [
+  { name: 'Fibra', price: 30, duration: 150, note: 'Construção e extensão' },
+  { name: 'Manutenção fibra', price: 28, duration: 120, note: 'Manutenção do alongamento' },
+  { name: 'Banho de gel', price: 25, duration: 120, note: 'Reforço e acabamento' },
+  { name: 'Manutenção banho de gel', price: 25, duration: 105, note: 'Manutenção do banho de gel' },
+  { name: 'Gelinho com blindagem', price: 15, duration: 90, note: 'Cor e proteção' },
+  { name: 'Unha normal', price: 24, duration: 120, note: 'Serviço clássico' },
+  { name: 'Mão ou pé', price: 12, duration: 60, note: 'Valor por serviço' },
+  { name: 'Troca de esmalte', price: 10, duration: 60, note: 'Nova cor' },
+  { name: 'Remoção de unhas', price: 10, duration: 60, note: 'Remoção cuidada' },
+  { name: 'Mudança de formato', price: 10, duration: 45, note: 'Extra ao serviço' },
+  { name: 'Encapsulada (2 unhas)', price: 5, duration: 30, note: 'Desenho por baixo do gel' },
+  { name: 'Repor unha', price: 1, duration: 30, note: 'Valor por unha' },
+];
+// As páginas antigas passaram a secções da página inicial.
+const OLD_PAGES = { servicos: 'servicos', galeria: 'galeria', contacto: 'contacto', marcar: 'marcar' };
+const SECURITY_HEADERS = {
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+};
+
 let schemaReady = null;
 
 export default {
@@ -64,7 +98,13 @@ export default {
     if (PRIVATE_PATHS.some((re) => re.test(url.pathname))) {
       return new Response('Não encontrado', { status: 404 });
     }
-    return env.ASSETS.fetch(request).then((response) => withAbsoluteOg(response, url));
+    const old = /^\/(servicos|galeria|contacto|marcar)(?:\.html)?\/?$/i.exec(url.pathname);
+    if (old) {
+      const service = url.searchParams.get('servico');
+      const query = service ? `?servico=${encodeURIComponent(service.slice(0, 120))}` : '';
+      return new Response(null, { status: 302, headers: { Location: `/${query}#${OLD_PAGES[old[1].toLowerCase()]}` } });
+    }
+    return env.ASSETS.fetch(request).then((response) => withSecurity(withAbsoluteOg(response, url), url));
   },
 };
 
@@ -76,6 +116,10 @@ async function handleApi(request, env, url) {
     return json({ error: 'Origem não permitida.' }, 403);
   }
   await ensureSchema(env.DB);
+
+  const photo = /^\/api\/fotos\/([a-z0-9-]{1,40})$/.exec(url.pathname);
+  if (photo && request.method === 'GET') return getPhoto(env.DB, photo[1]);
+  if (photo && request.method === 'DELETE') return deletePhoto(request, env, photo[1]);
 
   const route = `${request.method} ${url.pathname.replace(/\/+$/, '')}`;
   switch (route) {
@@ -92,6 +136,8 @@ async function handleApi(request, env, url) {
       return answerLogin(request, env);
     case 'DELETE /api/session':
       return deleteSession(request, env);
+    case 'POST /api/fotos':
+      return addPhoto(request, env);
     case 'POST /api/bookings':
       return createBooking(request, env);
     case 'GET /api/booking':
@@ -138,6 +184,21 @@ function ensureSchema(db) {
           )`
         ),
         db.prepare(
+          `CREATE TABLE IF NOT EXISTS photos (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL DEFAULT '',
+            data TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+          )`
+        ),
+        db.prepare(
+          `CREATE TABLE IF NOT EXISTS booking_limits (
+            key TEXT PRIMARY KEY,
+            count INTEGER NOT NULL,
+            window_start INTEGER NOT NULL
+          )`
+        ),
+        db.prepare(
           `CREATE TABLE IF NOT EXISTS admin_login_limits (
             ip TEXT PRIMARY KEY,
             failures INTEGER NOT NULL,
@@ -166,7 +227,11 @@ async function getState(request, env) {
   const auth = await adminAuth(request, env);
   if (auth.limited) return tooMany();
   const admin = auth.ok;
-  const settings = await loadSettings(env.DB, admin ? SETTINGS_KEYS : PUBLIC_SETTINGS);
+  const stamps = {};
+  const settings = await loadSettings(env.DB, admin ? SETTINGS_KEYS : PUBLIC_SETTINGS, stamps);
+  if (!Array.isArray(settings.services)) settings.services = DEFAULT_SERVICES;
+  const { results: photoRows } = await env.DB.prepare('SELECT id, name FROM photos ORDER BY created_at').all();
+  const photos = (photoRows || []).map((p) => ({ id: p.id, name: p.name, src: `/api/fotos/${p.id}` }));
   let bookings;
   if (admin) {
     const { results } = await env.DB.prepare('SELECT * FROM bookings ORDER BY date, start_min').all();
@@ -183,7 +248,15 @@ async function getState(request, env) {
     request,
     env,
     auth,
-    json({ admin, settings, bookings, version: await getVersion(env.DB), serverTime: Date.now() })
+    json({
+      admin,
+      settings,
+      photos,
+      bookings,
+      version: await getVersion(env.DB),
+      serverTime: Date.now(),
+      ...(admin ? { stamps } : {}),
+    })
   );
 }
 
@@ -201,6 +274,8 @@ async function putState(request, env) {
   const statements = [];
 
   const settings = body.settings && typeof body.settings === 'object' ? body.settings : {};
+  const stamps = body.stamps && typeof body.stamps === 'object' ? body.stamps : {};
+  const settingStatements = [];
   let notesMerged = false;
   if (Array.isArray(settings.notifications)) {
     const incomingNotes = settings.notifications;
@@ -209,39 +284,41 @@ async function putState(request, env) {
   }
   for (const key of SETTINGS_KEYS) {
     if (!Object.prototype.hasOwnProperty.call(settings, key)) continue;
+    if (key === 'services') settings.services = cleanServices(settings.services);
     const value = JSON.stringify(settings[key] ?? null);
-    if (value.length > MAX_SETTING_CHARS) {
-      return json(
-        {
-          error:
-            key === 'custom_photos'
-              ? 'As fotos adicionadas ocupam demasiado espaço. Remove alguma ou usa imagens mais pequenas.'
-              : 'Dados demasiado grandes para guardar.',
-        },
-        413
-      );
-    }
+    if (value.length > MAX_SETTING_CHARS) return json({ error: 'Dados demasiado grandes para guardar.' }, 413);
+    // stamps diz que versão a área tinha: 0 é «ainda não havia nada gravado».
+    const base = VERSIONED_SETTINGS.includes(key) && Number.isSafeInteger(stamps[key]) ? stamps[key] : null;
+    settingStatements.push({ index: statements.length, key });
     statements.push(
       db
         .prepare(
-          'INSERT INTO settings (key, value, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
+          'INSERT INTO settings (key, value, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at WHERE ?4 IS NULL OR settings.updated_at = ?4'
         )
-        .bind(key, value, now)
+        .bind(key, value, now, base)
     );
   }
 
   const list = Array.isArray(body.bookings) ? body.bookings : [];
   if (list.length > MAX_BOOKINGS_PER_SAVE) return json({ error: 'Demasiadas marcações num só pedido.' }, 413);
+  const deleted = (Array.isArray(body.deleted) ? body.deleted : []).map(Number).filter((id) => Number.isSafeInteger(id) && id > 0);
+  const normalized = list.map(normalizeBooking);
+  if (normalized.includes(null)) {
+    return json({ error: 'Há uma marcação com dados inválidos. Revê a data, a hora e a duração.' }, 400);
+  }
+  if (body.allowOverlap !== true) {
+    const overlap = await findOverlap(db, normalized, deleted);
+    if (overlap) return json({ error: overlap, overlap: true }, 409);
+  }
   const bookingStatements = [];
-  for (const raw of list) {
-    const b = normalizeBooking(raw);
-    if (!b) return json({ error: 'Há uma marcação com dados inválidos. Revê a data, a hora e a duração.' }, 400);
+  for (const b of normalized) {
     bookingStatements.push({ index: statements.length, id: b.id });
     statements.push(
       db
         .prepare(
           `INSERT INTO bookings (id, token, name, phone, service, price, duration, date, time, start_min, end_min, status, data, updated_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14
+           WHERE ?15 IS NULL OR EXISTS (SELECT 1 FROM bookings WHERE id = ?1)
            ON CONFLICT(id) DO UPDATE SET
              token = COALESCE(excluded.token, bookings.token),
              name = excluded.name,
@@ -262,13 +339,8 @@ async function putState(request, env) {
     );
   }
 
-  const deleted = Array.isArray(body.deleted) ? body.deleted : [];
-  for (const rawId of deleted) {
-    const id = Number(rawId);
-    if (Number.isSafeInteger(id) && id > 0) {
-      statements.push(db.prepare('DELETE FROM bookings WHERE id = ?1').bind(id));
-    }
-  }
+  for (const id of deleted) statements.push(db.prepare('DELETE FROM bookings WHERE id = ?1').bind(id));
+  if (deleted.length) statements.push(touch(db, now));
 
   let results = [];
   if (statements.length) {
@@ -286,17 +358,25 @@ async function putState(request, env) {
   // a cliente cancelou pelo link) não é gravada por cima. A área recarrega a lista.
   const saved = {};
   const conflicts = [];
-  for (const { index, id } of bookingStatements) {
+  const settingConflicts = [];
+  const newStamps = {};
+  const changed = (index) => {
     const result = results[index];
-    const changes = result && result.meta && typeof result.meta.changes === 'number' ? result.meta.changes : 1;
-    if (changes === 0) conflicts.push(id);
+    return result && result.meta && typeof result.meta.changes === 'number' ? result.meta.changes : 1;
+  };
+  for (const { index, key } of settingStatements) {
+    if (changed(index) === 0) settingConflicts.push(key);
+    else newStamps[key] = now;
+  }
+  for (const { index, id } of bookingStatements) {
+    if (changed(index) === 0) conflicts.push(id);
     else saved[id] = now;
   }
   return finishAdmin(
     request,
     env,
     auth,
-    json({ ok: true, version: await getVersion(db), saved, conflicts, reload: notesMerged })
+    json({ ok: true, version: await getVersion(db), saved, conflicts, settingConflicts, stamps: newStamps, reload: notesMerged })
   );
 }
 
@@ -316,7 +396,131 @@ async function mergeNotifications(db, incoming, loadedAt) {
   return missed.length ? [...missed, ...incoming].slice(0, 40) : incoming;
 }
 
+// Muda a versão geral, para os outros aparelhos recarregarem mesmo quando só se apagou.
+function touch(db, now) {
+  return db
+    .prepare(
+      "INSERT INTO settings (key, value, updated_at) VALUES ('last_change', '1', ?1) ON CONFLICT(key) DO UPDATE SET updated_at = excluded.updated_at"
+    )
+    .bind(now);
+}
+
+const isActive = (status) => !['cancelada', 'faltou'].includes(String(status || '').toLowerCase());
+
+// Procura marcações novas, ou com a hora mudada, por cima de outra. As que já se
+// cruzavam antes não contam: a Gelsiane tem de as poder confirmar ou concluir.
+async function findOverlap(db, list, deleted) {
+  const active = list.filter((b) => isActive(b.status));
+  if (!active.length) return null;
+  const incoming = new Set(list.map((b) => b.id));
+  const gone = new Set(deleted);
+  const byDay = new Map();
+  for (const date of new Set(active.map((b) => b.date))) {
+    const { results } = await db
+      .prepare('SELECT id, name, date, time, start_min, end_min, status FROM bookings WHERE date = ?1')
+      .bind(date)
+      .all();
+    byDay.set(date, results || []);
+  }
+  for (const b of active) {
+    const rows = byDay.get(b.date);
+    const before = rows.find((x) => Number(x.id) === b.id);
+    if (before && isActive(before.status) && Number(before.start_min) === b.start && Number(before.end_min) === b.end) continue;
+    const others = [
+      ...rows
+        .filter((x) => !incoming.has(Number(x.id)) && !gone.has(Number(x.id)) && isActive(x.status))
+        .map((x) => ({ name: x.name, time: x.time, start: Number(x.start_min), end: Number(x.end_min) })),
+      ...active.filter((x) => x.id !== b.id && x.date === b.date),
+    ];
+    const hit = others.find((x) => b.start < x.end && x.start < b.end);
+    if (hit) return `${b.name || 'Esta marcação'} (${dayLabel(b.date)}, ${b.time}) fica por cima de ${hit.name || 'outra marcação'} (${hit.time}).`;
+  }
+  return null;
+}
+
+function cleanServices(value) {
+  if (!Array.isArray(value)) return value;
+  return value.map((s) => (s && typeof s === 'object' && !Array.isArray(s) ? { ...s, name: text(s.name, 120).trim() } : s));
+}
+
+// ---------- Fotografias ----------
+
+async function getPhoto(db, id) {
+  const row = await db.prepare('SELECT data FROM photos WHERE id = ?1').bind(id).first();
+  const match = row ? PHOTO_RE.exec(row.data) : null;
+  if (!match) return json({ error: 'Fotografia não encontrada.' }, 404);
+  const bytes = Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0));
+  return new Response(bytes, {
+    headers: {
+      'Content-Type': match[1],
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+async function requireAdmin(request, env, action) {
+  const auth = await adminAuth(request, env);
+  if (auth.limited) return tooMany();
+  if (!auth.ok) return finishAdmin(request, env, auth, null, 'Sessão inválida. Entra outra vez na área.');
+  return finishAdmin(request, env, auth, await action());
+}
+
+async function addPhoto(request, env) {
+  return requireAdmin(request, env, async () => {
+    const body = await readJson(request, MAX_PHOTO_CHARS + 1000);
+    if (!body || typeof body.src !== 'string' || !PHOTO_RE.test(body.src)) {
+      return json({ error: 'Esta fotografia não pode ser usada. Experimenta outra ou uma mais pequena.' }, 400);
+    }
+    const total = await env.DB.prepare('SELECT COUNT(*) AS n FROM photos').first();
+    if (Number(total && total.n) >= MAX_PHOTOS) {
+      return json({ error: `Já há ${MAX_PHOTOS} fotografias. Remove alguma antes de adicionar outra.` }, 409);
+    }
+    const now = Date.now();
+    const photo = { id: `foto-${randomToken().slice(0, 16)}`, name: cleanText(body.name, 60) };
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO photos (id, name, data, created_at) VALUES (?1, ?2, ?3, ?4)').bind(photo.id, photo.name, body.src, now),
+      touch(env.DB, now),
+    ]);
+    return json({ photo: { ...photo, src: `/api/fotos/${photo.id}` } }, 201);
+  });
+}
+
+async function deletePhoto(request, env, id) {
+  return requireAdmin(request, env, async () => {
+    await env.DB.batch([env.DB.prepare('DELETE FROM photos WHERE id = ?1').bind(id), touch(env.DB, Date.now())]);
+    return json({ ok: true });
+  });
+}
+
 // ---------- Marcações feitas pelas clientes ----------
+
+// Conta e devolve o total numa só instrução, para pedidos simultâneos não passarem o limite.
+async function countAttempt(db, table, column, key, counter, windowMs, now) {
+  const row = await db
+    .prepare(
+      `INSERT INTO ${table} (${column}, ${counter}, window_start) VALUES (?1, 1, ?2)
+       ON CONFLICT(${column}) DO UPDATE SET
+         ${counter} = CASE WHEN window_start < ?3 THEN 1 ELSE ${counter} + 1 END,
+         window_start = CASE WHEN window_start < ?3 THEN ?2 ELSE window_start END
+       RETURNING ${counter} AS n`
+    )
+    .bind(key, now, now - windowMs)
+    .first();
+  return Number(row && row.n) || 1;
+}
+
+// Devolve só os algarismos com indicativo, ou null se não puder ser um número verdadeiro.
+function phoneKey(value) {
+  const raw = String(value || '').trim();
+  if (!/^[+\d][\d\s().-]{5,24}$/.test(raw)) return null;
+  let digits = raw.replace(/\D/g, '');
+  const international = raw.startsWith('+') || digits.startsWith('00');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (!international && digits.length === 9) digits = `351${digits}`;
+  if (digits.startsWith('351')) return /^351[29]\d{8}$/.test(digits) ? digits : null;
+  return international && /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
+}
 
 async function createBooking(request, env) {
   const body = await readJson(request, 5000);
@@ -327,43 +531,78 @@ async function createBooking(request, env) {
   const date = String(body.date || '');
   const time = String(body.time || '');
   if (name.length < 2) return json({ error: 'Indica o teu nome.' }, 400);
-  if (!/^[+\d][\d\s().-]{5,24}$/.test(phone)) return json({ error: 'Indica um número de telemóvel válido.' }, 400);
+  // Campo escondido: só os programas automáticos o preenchem.
+  if (body.website) return json({ error: 'Pedido inválido.' }, 400);
+  const contact = phoneKey(phone);
+  if (!contact) return json({ error: 'Confirma o telemóvel: 9 algarismos, ou o indicativo com + se for de outro país.' }, 400);
+  const notes = cleanText(body.notes, 300);
   if (!isDate(date) || !isTime(time)) return json({ error: 'Data ou hora inválida.' }, 400);
 
   const settings = await loadSettings(env.DB, ['services', 'hours', 'blocks', 'exceptions']);
-  const service = findService(settings.services, body.service);
-  if (Array.isArray(settings.services) && !service) {
-    return json({ error: 'Este serviço já não está disponível. Atualiza a página.' }, 409);
-  }
-  const serviceName = service ? service.name : cleanText(body.service, 120);
-  if (!serviceName) return json({ error: 'Escolhe um serviço.' }, 400);
-  const duration = service ? service.duration : clampInt(body.duration, 5, 720, 60);
-  const price = service ? service.price : toNumberOrNull(body.price);
+  if (!text(body.service, 120).trim()) return json({ error: 'Escolhe um serviço.' }, 400);
+  // O preço e a duração vêm sempre da lista da Gelsiane, nunca do pedido.
+  const service = findService(Array.isArray(settings.services) ? settings.services : DEFAULT_SERVICES, body.service);
+  if (!service) return json({ error: 'Este serviço já não está disponível. Atualiza a página.' }, 409);
+  const { name: serviceName, duration, price } = service;
 
   const start = toMinutes(time);
   const end = start + duration;
   const problem = scheduleProblem(date, start, end, settings);
   if (problem) return json({ error: problem }, 409);
 
-  const id = Date.now() * 100 + Math.floor(Math.random() * 100);
+  const now = Date.now();
+  const ipKey = await sha256Hex(`${clientIp(request)}|${env.ADMIN_PASSWORD || ''}`);
+  if ((await countAttempt(env.DB, 'booking_limits', 'key', ipKey, 'count', BOOKING_WINDOW_MS, now)) > BOOKING_MAX_PER_IP) {
+    return json({ error: 'Demasiados pedidos seguidos. Espera um pouco ou fala com a Gelsiane pelo WhatsApp.' }, 429);
+  }
+  await env.DB.prepare('DELETE FROM booking_limits WHERE window_start < ?1').bind(now - BOOKING_WINDOW_MS).run();
+  const { results: pending } = await env.DB
+    .prepare("SELECT phone FROM bookings WHERE date >= ?1 AND status = 'Pendente'")
+    .bind(lisbonNow().date)
+    .all();
+  if ((pending || []).filter((x) => phoneKey(x.phone) === contact).length >= BOOKING_MAX_PENDING) {
+    return json({ error: 'Já tens pedidos à espera de confirmação. Fala com a Gelsiane pelo WhatsApp.' }, 429);
+  }
+
+  let id = now * 100 + Math.floor(Math.random() * 100);
   const token = randomToken();
+  const data = JSON.stringify({ source: 'site', createdAt: new Date(now).toISOString(), ...(notes ? { clientMessage: notes } : {}) });
   // A verificação de horário livre e a gravação acontecem na mesma instrução,
   // por isso duas clientes não conseguem ficar com o mesmo horário.
-  const result = await env.DB
+  const insert = () => env.DB
     .prepare(
       `INSERT INTO bookings (id, token, name, phone, service, price, duration, date, time, start_min, end_min, status, data, updated_at)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'Pendente', '{}', ?12
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'Pendente', ?13, ?12
        WHERE NOT EXISTS (
          SELECT 1 FROM bookings
          WHERE date = ?8 AND LOWER(status) <> 'cancelada' AND start_min < ?11 AND end_min > ?10
        )`
     )
-    .bind(id, token, name, phone, serviceName, price, duration, date, time, start, end, Date.now())
+    .bind(id, token, name, phone, serviceName, price, duration, date, time, start, end, now, data)
     .run();
+  let result;
+  for (let tries = 0; !result; tries += 1) {
+    try {
+      result = await insert();
+    } catch (error) {
+      // Dois pedidos no mesmo milésimo podem sortear o mesmo número: tenta o seguinte.
+      if (tries >= 20 || !/UNIQUE|PRIMARY/i.test(String(error && error.message))) throw error;
+      id += 1;
+    }
+  }
 
   if (!result.meta || result.meta.changes !== 1) {
     return json({ error: 'Este horário acabou de ficar indisponível. Volta ao passo anterior para escolher outro.' }, 409);
   }
+  await addNotification(env.DB, {
+    id: String(id),
+    type: 'new_request',
+    title: 'Novo pedido de marcação',
+    message: `${name} pediu ${serviceName} · ${dayLabel(date)} às ${time}.`,
+    bookingId: id,
+    createdAt: new Date(now).toISOString(),
+    read: false,
+  });
   return json(
     { booking: { id, manageToken: token, name, phone, service: serviceName, price, duration, date, time, status: 'Pendente' } },
     201
@@ -462,15 +701,16 @@ function scheduleProblem(date, start, end, settings) {
 function findService(services, wanted) {
   if (!Array.isArray(services)) return null;
   const target = text(wanted, 120).trim();
+  if (!target) return null;
   for (const s of services) {
     const item = Array.isArray(s)
       ? { name: s[0], price: s[1], duration: s[2] }
       : s && typeof s === 'object'
         ? { name: s.name, price: s.price, duration: s.duration }
         : null;
-    if (item && String(item.name) === target) {
+    if (item && text(item.name, 120).trim() === target) {
       return {
-        name: String(item.name),
+        name: target,
         price: toNumberOrNull(item.price),
         duration: clampInt(item.duration, 1, 720, 60),
       };
@@ -493,25 +733,11 @@ function tooMany() {
   return json({ error: 'Demasiadas tentativas. Espera 15 minutos e tenta outra vez.' }, 429);
 }
 
-async function isRateLimited(db, ip, now = Date.now()) {
-  const row = await db.prepare('SELECT failures, window_start FROM admin_login_limits WHERE ip = ?1').bind(ip).first();
-  if (!row) return false;
-  if (now - Number(row.window_start) > LOGIN_WINDOW_MS) return false;
-  return Number(row.failures) >= LOGIN_MAX_FAILURES;
-}
-
-async function recordFailure(db, ip, now = Date.now()) {
-  const row = await db.prepare('SELECT failures, window_start FROM admin_login_limits WHERE ip = ?1').bind(ip).first();
-  if (!row || now - Number(row.window_start) > LOGIN_WINDOW_MS) {
-    await db
-      .prepare(
-        'INSERT INTO admin_login_limits (ip, failures, window_start) VALUES (?1, 1, ?2) ON CONFLICT(ip) DO UPDATE SET failures = 1, window_start = excluded.window_start'
-      )
-      .bind(ip, now)
-      .run();
-    return;
-  }
-  await db.prepare('UPDATE admin_login_limits SET failures = failures + 1 WHERE ip = ?1').bind(ip).run();
+// Conta a tentativa antes de verificar a palavra-passe: assim muitas tentativas
+// ao mesmo tempo também batem no limite. Uma entrada certa limpa a contagem.
+async function tooManyLogins(db, ip, now = Date.now()) {
+  const n = await countAttempt(db, 'admin_login_limits', 'ip', ip, 'failures', LOGIN_WINDOW_MS, now);
+  return n > LOGIN_MAX_FAILURES;
 }
 
 async function clearFailures(db, ip) {
@@ -536,12 +762,11 @@ async function bearerIsAdmin(request, env) {
 async function adminAuth(request, env) {
   const ip = clientIp(request);
   const hasBearer = (request.headers.get('Authorization') || '').startsWith('Bearer ');
-  if (hasBearer && (await isRateLimited(env.DB, ip))) {
+  if (hasBearer && (await tooManyLogins(env.DB, ip))) {
     return { ok: false, limited: true, bearer: false, session: null, clearCookie: false };
   }
   const bearer = hasBearer ? await bearerIsAdmin(request, env) : false;
-  if (hasBearer && !bearer) await recordFailure(env.DB, ip);
-  else if (bearer) await clearFailures(env.DB, ip);
+  if (bearer) await clearFailures(env.DB, ip);
 
   let session = null;
   let clearCookie = false;
@@ -557,7 +782,7 @@ async function answerLogin(request, env) {
   const auth = await adminAuth(request, env);
   if (auth.limited) return tooMany();
   if (!auth.ok && !(request.headers.get('Authorization') || '').startsWith('Bearer ')) {
-    await recordFailure(env.DB, clientIp(request));
+    if (await tooManyLogins(env.DB, clientIp(request))) return tooMany();
   }
   return finishAdmin(request, env, auth, json({ ok: true }), 'Senha incorreta.');
 }
@@ -701,14 +926,18 @@ async function deleteSession(request, env) {
   return withCookie(json({ ok: true }), sessionSetCookie('', 0));
 }
 
-async function loadSettings(db, keys) {
+async function loadSettings(db, keys, stamps = {}) {
   const placeholders = keys.map((_, i) => `?${i + 1}`).join(', ');
   const { results } = await db
-    .prepare(`SELECT key, value FROM settings WHERE key IN (${placeholders})`)
+    .prepare(`SELECT key, value, updated_at FROM settings WHERE key IN (${placeholders})`)
     .bind(...keys)
     .all();
   const out = {};
-  for (const row of results || []) out[row.key] = safeParse(row.value, null);
+  for (const key of keys) stamps[key] = 0;
+  for (const row of results || []) {
+    out[row.key] = safeParse(row.value, null);
+    stamps[row.key] = Number(row.updated_at) || 0;
+  }
   return out;
 }
 
@@ -730,6 +959,14 @@ function withAbsoluteOg(response, url) {
       },
     })
     .transform(response);
+}
+
+function withSecurity(response, url) {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+  // O link de gestão leva um código secreto: não pode seguir para outros sites.
+  if (/^\/gerir(\.html)?$/.test(url.pathname)) headers.set('Referrer-Policy', 'no-referrer');
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 async function getVersion(db) {
